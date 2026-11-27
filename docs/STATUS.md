@@ -67,6 +67,10 @@ merges separately when ready.
 1. **repack** (current, see above)
 2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — [[2026-11-20-adhoc-icons-separate-png-js-splash]]
 3. Ad Hoc distribution on the Mobilio Apple Developer account
+   - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
+     become token-based — a random token, only its sha256 stored in the DB, with an
+     expiry and a revocation path — instead of today's bare build-id-keyed link. Not
+     touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
 4. payment via Paddle
 5. push notifications (direct APNs)
 6. App Store publication, on the client's own Apple Developer account
