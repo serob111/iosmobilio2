@@ -211,6 +211,13 @@
       "when": 1795549900000,
       "tag": "0029_builds_watchdog_adhoc_thresholds",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795645200000,
+      "tag": "0030_builds_watchdog_select_update_only",
+      "breakpoints": true
     }
   ]
 }

@@ -42,10 +42,14 @@ describe.skipIf(!hasLiveDb)('DrizzleProvisioningProfileCache (live Postgres)', (
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId, userId }, async () => {
       const tx = getTenantDb();
-      await tx.delete(schema.provisioningProfiles);
-      await tx.delete(schema.builds);
-      await tx.delete(schema.projects);
-      await tx.delete(schema.memberships);
+      await tx.delete(schema.provisioningProfiles).where(eq(schema.provisioningProfiles.orgId, orgId));
+      // Explicit org_id condition — builds_watchdog (now SELECT/UPDATE only, see
+      // packages/db/migrations/0030) no longer grants mobilio_migrator DELETE on another
+      // org's queued/building build at all, but this stays explicit anyway rather than
+      // relying on which RLS policies happen to apply to this role.
+      await tx.delete(schema.builds).where(eq(schema.builds.orgId, orgId));
+      await tx.delete(schema.projects).where(eq(schema.projects.orgId, orgId));
+      await tx.delete(schema.memberships).where(eq(schema.memberships.orgId, orgId));
     });
     // Scoped to exactly this file's own fixture rows, not a blanket table wipe — vitest
     // runs test files in parallel by default, and an unscoped DELETE here could race

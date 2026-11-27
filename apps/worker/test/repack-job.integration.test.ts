@@ -49,6 +49,7 @@ describe.skipIf(!hasLiveDb)('processRepackJob (live Postgres, mocked Apple/repac
   const userId = `repack-job-itest-${uuidv7()}`;
   const orgId = uuidv7();
   let projectId: string;
+  let shellReleaseId: string;
 
   const fakeAppleEnv = {
     ascCredentials: { issuerId: 'issuer', keyId: 'key', privateKeyPem: 'pem' },
@@ -96,9 +97,10 @@ describe.skipIf(!hasLiveDb)('processRepackJob (live Postgres, mocked Apple/repac
         config: { id: projectId, name: 'Cafe Mobilio', bundleId: 'am.mobilio.t.cafe' },
       });
     });
+    shellReleaseId = uuidv7();
     await runInTenantContext(migrator.db, { orgId, userId }, () =>
       getTenantDb().insert(schema.shellReleases).values({
-        id: uuidv7(),
+        id: shellReleaseId,
         version: '1.0.0',
         ipaKey: 'shell-base/1.0.0/base.ipa',
         manifest: {},
@@ -111,21 +113,17 @@ describe.skipIf(!hasLiveDb)('processRepackJob (live Postgres, mocked Apple/repac
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId, userId }, async () => {
       const tx = getTenantDb();
-      await tx.delete(schema.provisioningProfiles);
-      await tx.delete(schema.builds);
-      await tx.delete(schema.projects);
-      await tx.delete(schema.memberships);
+      await tx.delete(schema.provisioningProfiles).where(eq(schema.provisioningProfiles.orgId, orgId));
+      await tx.delete(schema.builds).where(eq(schema.builds.orgId, orgId));
+      await tx.delete(schema.projects).where(eq(schema.projects.orgId, orgId));
+      await tx.delete(schema.memberships).where(eq(schema.memberships.orgId, orgId));
     });
-    // shell_releases has no tenant scoping at all and no other file in this suite
-    // touches its isActive flag, so an unscoped sweep here is safe and actively useful
-    // (also clears out any stale active row a previously-crashed run left behind, which
-    // would otherwise collide with this file's own "one active release" insert above).
-    // organizations/users are NOT swept the same way — scoped to exactly this file's own
-    // fixture rows instead, since vitest runs test files in parallel by default and an
-    // unscoped delete there could race against another integration test file's own
-    // concurrently-running fixture setup against the same live Postgres (confirmed by
-    // hitting exactly that race once).
-    await migrator.db.delete(schema.shellReleases);
+    // shell_releases has no tenant scoping at all (no org_id), but that's no reason to
+    // wipe every row in the table — scoped to exactly this file's own release id,
+    // same as organizations/users below, so a concurrently-running integration test
+    // file (this suite, or a future one — e.g. the Фаза 6 repack fixture test) that
+    // also inserts a shell_releases row can never have it deleted out from under it.
+    await migrator.db.delete(schema.shellReleases).where(eq(schema.shellReleases.id, shellReleaseId));
     await migrator.db.delete(schema.organizations).where(eq(schema.organizations.id, orgId));
     await migrator.db.delete(schema.users).where(eq(schema.users.id, userId));
     await migrator.pool.end();
@@ -160,7 +158,9 @@ describe.skipIf(!hasLiveDb)('processRepackJob (live Postgres, mocked Apple/repac
   }
 
   afterEach(async () => {
-    await runInTenantContext(migrator.db, { orgId, userId }, () => getTenantDb().delete(schema.builds));
+    await runInTenantContext(migrator.db, { orgId, userId }, () =>
+      getTenantDb().delete(schema.builds).where(eq(schema.builds.orgId, orgId)),
+    );
   });
 
   it('marks the build done, records ipaKey/shortVersion/stepTimings, and calls every Apple/repacker step in order', async () => {
@@ -268,11 +268,11 @@ describe.skipIf(!hasLiveDb)('processRepackJob (live Postgres, mocked Apple/repac
   it('never calls repack() when there is no active shell_releases version', async () => {
     const buildId = await insertBuild();
     const storage = fakeStorage();
-    await migrator.db.update(schema.shellReleases).set({ isActive: false });
+    await migrator.db.update(schema.shellReleases).set({ isActive: false }).where(eq(schema.shellReleases.id, shellReleaseId));
 
     await expect(processRepackJob(app.db, storage, buildId, jobConfig)).rejects.toThrow(/No active shell_releases/);
     expect(mockRepack).not.toHaveBeenCalled();
 
-    await migrator.db.update(schema.shellReleases).set({ isActive: true });
+    await migrator.db.update(schema.shellReleases).set({ isActive: true }).where(eq(schema.shellReleases.id, shellReleaseId));
   });
 });

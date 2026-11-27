@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { createDb } from '../src/client';
 import {
@@ -24,6 +24,12 @@ describe.skipIf(!hasLiveDb)('preview_links RLS (live Postgres)', () => {
   const orgBId = uuidv7();
   let projectAId: string;
   let projectA2Id: string;
+  // drafts carries no org_id (keyed by token, not membership) — mobilio_migrator can
+  // also see any already-expired row via drafts_cleanup (0007), with no org/token
+  // condition at all, so an unscoped delete(drafts) here could reach a different test
+  // file's own expired-draft fixture if both ran in parallel. Track exactly the ids this
+  // file creates and delete only those, instead of relying on that bypass policy.
+  const createdDraftIds: string[] = [];
 
   beforeAll(async () => {
     await migrator.db.insert(users).values({ id: userId, name: 'Preview Links Test', email: `${userId}@example.com` });
@@ -59,25 +65,36 @@ describe.skipIf(!hasLiveDb)('preview_links RLS (live Postgres)', () => {
 
   beforeEach(async () => {
     // One active link per project/draft (partial unique index) — a leftover row from a
-    // previous test would spuriously trip it in the next one.
-    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(previewLinks));
-    await migrator.db.delete(drafts);
+    // previous test would spuriously trip it in the next one. Explicit org_id condition
+    // on previewLinks; drafts deleted by tracked id only (see createdDraftIds above) —
+    // deleting a draft cascades to its own previewLinks row too.
+    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () =>
+      getTenantDb().delete(previewLinks).where(eq(previewLinks.orgId, orgAId)),
+    );
+    if (createdDraftIds.length > 0) {
+      await migrator.db.delete(drafts).where(inArray(drafts.id, createdDraftIds));
+      createdDraftIds.length = 0;
+    }
   });
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(projects);
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(projects).where(eq(projects.orgId, orgAId));
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgAId));
     });
-    await runInTenantContext(migrator.db, { orgId: orgBId, userId }, () => getTenantDb().delete(memberships));
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await runInTenantContext(migrator.db, { orgId: orgBId, userId }, () =>
+      getTenantDb().delete(memberships).where(eq(memberships.orgId, orgBId)),
+    );
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgAId));
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgBId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });
 
   async function insertDraft(tokenHash: string, overrides: Partial<typeof drafts.$inferInsert> = {}): Promise<string> {
     const id = uuidv7();
+    createdDraftIds.push(id);
     await runInTokenLookupContext(migrator.db, tokenHash, () =>
       getTenantDb().insert(drafts).values({
         id,

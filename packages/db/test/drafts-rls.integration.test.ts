@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { createDb } from '../src/client';
 import { runInTokenLookupContext, getTenantDb } from '../src/tenant-context';
@@ -30,8 +30,22 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   const migrator = createDb(process.env.MIGRATOR_DATABASE_URL!);
   const app = createDb(process.env.DATABASE_URL!);
 
+  // drafts carries no org_id (keyed by token, not membership) — mobilio_migrator can
+  // also see any already-expired row via drafts_cleanup (0007), with no org/token
+  // condition at all, so an unscoped delete(drafts) could reach a different test file's
+  // own concurrently-running expired-draft fixture (vitest runs integration test files
+  // in parallel). Track exactly the tokenHashes this file creates and delete only those.
+  const createdTokenHashes: string[] = [];
+  function freshTokenHash(prefix = 'test-hash'): string {
+    const hash = `${prefix}-${uuidv7()}`;
+    createdTokenHashes.push(hash);
+    return hash;
+  }
+
   afterAll(async () => {
-    await migrator.db.delete(drafts);
+    if (createdTokenHashes.length > 0) {
+      await migrator.db.delete(drafts).where(inArray(drafts.tokenHash, createdTokenHashes));
+    }
     await migrator.pool.end();
     await app.pool.end();
   });
@@ -41,9 +55,12 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
     // mobilio_migrator and only applies to expired rows; FORCE ROW LEVEL SECURITY stays
     // on, so migrator gets no blanket owner exemption and this leaves any non-expired
     // fixture row from a previous test in place. That's harmless here: every test uses
-    // its own unique tokenHash, and RLS hides those leftovers from the unscoped
-    // selects/assertions below regardless of how many accumulate.
-    await migrator.db.delete(drafts);
+    // its own unique tokenHash, and this is now scoped to exactly this file's own
+    // tracked tokenHashes, not a blanket delete.
+    if (createdTokenHashes.length > 0) {
+      await migrator.db.delete(drafts).where(inArray(drafts.tokenHash, createdTokenHashes));
+      createdTokenHashes.length = 0;
+    }
   });
 
   /**
@@ -70,7 +87,7 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   }
 
   it('a direct query outside any token context sees zero drafts (fail closed)', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
     await runInTokenLookupContext(migrator.db, tokenHash, async () => {
       await getTenantDb().insert(drafts).values({
         name: 'Draft',
@@ -86,8 +103,8 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('only the matching claim token can see its own draft, not another one', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
-    const otherTokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
+    const otherTokenHash = freshTokenHash();
     await runInTokenLookupContext(migrator.db, tokenHash, async () => {
       await getTenantDb().insert(drafts).values({
         name: 'Mine',
@@ -111,8 +128,8 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('WITH CHECK rejects inserting a draft under a token context that does not match its own token_hash', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
-    const otherTokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
+    const otherTokenHash = freshTokenHash();
 
     let caught: unknown;
     try {
@@ -133,7 +150,7 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('WITH CHECK rejects inserting an already-expired draft even under its own matching token context', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
 
     let caught: unknown;
     try {
@@ -156,7 +173,7 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('mobilio_app with no context at all sees zero drafts, including expired ones', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
     await insertExpiredDirectly(tokenHash);
 
     const seen = await app.db.select().from(drafts);
@@ -164,7 +181,7 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('an expired draft is invisible, and un-updatable, even with its own correct token', async () => {
-    const tokenHash = `test-hash-${uuidv7()}`;
+    const tokenHash = freshTokenHash();
     await insertExpiredDirectly(tokenHash);
 
     const seen = await runInTokenLookupContext(app.db, tokenHash, () =>
@@ -179,8 +196,8 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   it('cleanup_expired_drafts() deletes only expired rows, leaving live ones untouched', async () => {
-    const expiredTokenHash = `test-hash-${uuidv7()}`;
-    const liveTokenHash = `test-hash-${uuidv7()}`;
+    const expiredTokenHash = freshTokenHash();
+    const liveTokenHash = freshTokenHash();
     const expiredId = await insertExpiredDirectly(expiredTokenHash);
     await runInTokenLookupContext(migrator.db, liveTokenHash, async () => {
       await getTenantDb().insert(drafts).values({
