@@ -114,7 +114,16 @@
     "installOnIphone": "Установить на iPhone",
     "downloadIpa": "Скачать .ipa",
     "disclaimer": "Эта сборка устанавливается только на устройство, зарегистрированное в нашем аккаунте Apple Developer (Ad Hoc — лимит 100 устройств в год на аккаунт).",
-    "error": "Ошибка сборки"
+    "error": "Ошибка сборки",
+    "steps": {
+      "preparing": "Подготовка базы",
+      "registeringApp": "Регистрация приложения в Apple",
+      "profile": "Профиль для твоих iPhone",
+      "building": "Сборка приложения",
+      "signing": "Подпись",
+      "uploading": "Загрузка",
+      "processing": "Обработка…"
+    }
   },
   "errors": {
     "INVALID_URL": "Это не похоже на корректный адрес.",
