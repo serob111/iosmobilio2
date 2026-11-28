@@ -118,7 +118,7 @@ describe("LoginForm", () => {
     render(<LoginForm />);
 
     await userEvent.type(screen.getByPlaceholderText("you@example.com"), "anna@lumenstore.com");
-    await userEvent.click(screen.getByRole("button", { name: "Send magic link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
 
     await screen.findByRole("heading", { name: "Check your email" });
     expect(signInMagicLink).toHaveBeenCalledWith(

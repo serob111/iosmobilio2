@@ -80,10 +80,6 @@ export function LoginForm() {
     await sendLink(email.trim());
   }
 
-  async function handleGoogle() {
-    await authClient.signIn.social({ provider: "google", callbackURL: callbackURL() });
-  }
-
   const isSent = status === "sent";
 
   return (
@@ -128,15 +124,6 @@ export function LoginForm() {
                   </Button>
                   {status === "error" ? <p className="text-sm text-danger">{t("sendError")}</p> : null}
                 </form>
-
-                <div className="flex items-center gap-3 text-xs uppercase text-slate">
-                  <span className="h-px flex-1 bg-line" />
-                  {t("or")}
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-                <Button type="button" variant="secondary" onClick={handleGoogle} className="w-full">
-                  {t("continueWithGoogle")}
-                </Button>
 
                 <p className="text-[13px] leading-relaxed text-slate">
                   {t.rich("termsNotice", {

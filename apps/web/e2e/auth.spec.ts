@@ -7,7 +7,7 @@ async function signInByMagicLink(page: Page, email: string): Promise<void> {
 
   await page.goto('/login');
   await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByRole('button', { name: 'Send magic link' }).click();
+  await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await page.getByText('Check your email').waitFor();
 
   const mail = await waitForMail(email, '/api/auth/magic-link/verify', sinceLine);
