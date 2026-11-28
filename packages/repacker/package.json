@@ -21,7 +21,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "bench:repack": "tsx bench/repack.bench.ts"
   },
   "dependencies": {
     "@mobilio/config": "*",
@@ -35,6 +36,7 @@
     "@types/yazl": "^3.3.1",
     "@vitest/coverage-v8": "^2.1.9",
     "tsup": "^8.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3",
     "vitest": "^2.1.4"
   }

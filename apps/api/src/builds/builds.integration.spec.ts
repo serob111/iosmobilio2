@@ -390,6 +390,53 @@ describe.skipIf(!hasLiveServices)(
       expect(deadTokenRes.status).toBe(404);
     });
 
+    it('reports step_timings incrementally via the runner callback, and ignores a late report after the build is done', async () => {
+      const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-builds-progress-${Date.now()}@example.com`);
+      const { buildId, rawToken } = await createBuildAndGetToken(cookie, orgId, projectId);
+
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/start`)
+        .set(...bearer(rawToken))
+        .send({ runId: 1, runUrl: 'https://example.com/run/1' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/progress`)
+        .set(...bearer(rawToken))
+        .send({ stepTimings: [{ step: 'fetchActiveBase', durationMs: 12 }] })
+        .expect(201);
+
+      const midFlightRes = await request(app.getHttpServer())
+        .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildId}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(midFlightRes.body.stepTimings).toEqual([{ step: 'fetchActiveBase', durationMs: 12 }]);
+
+      const zip = Buffer.concat([ZIP_HEADER, Buffer.from('progress test ipa contents')]);
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/ipa`)
+        .set(...bearer(rawToken))
+        .set('Content-Type', 'application/octet-stream')
+        .send(zip)
+        .expect(201);
+
+      // The token is cleared once the build is done (same as every other runner
+      // callback) — a late progress report against it is 404 BUILD_NOT_FOUND, not a
+      // silent no-op that could otherwise look like it succeeded.
+      const lateRes = await request(app.getHttpServer())
+        .post(`/builds/${buildId}/progress`)
+        .set(...bearer(rawToken))
+        .send({ stepTimings: [{ step: 'uploadIpa', durationMs: 99 }] });
+      expect(lateRes.status).toBe(404);
+
+      const finalRes = await request(app.getHttpServer())
+        .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildId}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(finalRes.body.status).toBe('done');
+      expect(finalRes.body.stepTimings).toEqual([{ step: 'fetchActiveBase', durationMs: 12 }]);
+    });
+
     it('rejects an .ipa upload attempted before start (still queued) with 409 INVALID_BUILD_STATE', async () => {
       const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-builds-invalid-transition-${Date.now()}@example.com`);
       const { buildId, rawToken } = await createBuildAndGetToken(cookie, orgId, projectId);

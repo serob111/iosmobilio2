@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { extractZip } from '../src/extract';
 import { signBundle, verifyBundle } from '../src/sign';
+import { buildFixtureBaseIpa } from './fixtures/fixture-base-ipa';
 
 const execFileAsync = promisify(execFile);
 
@@ -27,13 +29,14 @@ if (!hasRcodesign && process.env.REQUIRE_RCODESIGN === 'true') {
   throw new Error('REQUIRE_RCODESIGN=true but REPACKER_RCODESIGN_PATH/REPACKER_RCODESIGN_SHA256 are not set');
 }
 
-// Optional: point this at a real extracted .app directory (e.g. from the base.ipa
-// fixture Phase 6 publishes) to also exercise the true success path — sign followed
-// by verify against a real Mach-O. Without it, the tests below still spawn the real
-// rcodesign binary for every other code path (pinned-binary check, password-file
-// handling, argv construction, non-zero exit-code mapping); they just can't assert a
-// successful signature without a real bundle to sign.
-const fixtureAppDir = process.env.REPACKER_FIXTURE_APP_DIR;
+// Phase 6 closed the gap this used to describe (an unset REPACKER_FIXTURE_APP_DIR
+// meant this whole describe.skipIf block never ran anywhere): test/fixtures/
+// fixture-base-ipa.ts now generates and extracts the fixture .app itself in beforeAll
+// below, so this runs for real whenever hasRcodesign is true, with no extra env var
+// required. Still overridable — set REPACKER_FIXTURE_APP_DIR to point at a different,
+// more realistic .app (a real extracted shell_releases base, for instance) without
+// touching this file.
+let fixtureAppDir: string | undefined = process.env.REPACKER_FIXTURE_APP_DIR;
 
 describe.skipIf(!hasRcodesign)('signBundle / verifyBundle (real rcodesign)', () => {
   let dir: string;
@@ -69,6 +72,16 @@ describe.skipIf(!hasRcodesign)('signBundle / verifyBundle (real rcodesign)', () 
       '-passout',
       `pass:${p12Password}`,
     ]);
+
+    // No REPACKER_FIXTURE_APP_DIR override — generate+extract the fixture ourselves so
+    // "against a real extracted .app fixture" below always has something real to sign,
+    // instead of staying permanently dead the way it did pre-Phase 6.
+    if (!fixtureAppDir) {
+      const { baseIpaPath } = await buildFixtureBaseIpa(dir);
+      const fixtureExtractDir = join(dir, 'fixture-extract');
+      await extractZip(baseIpaPath, fixtureExtractDir);
+      fixtureAppDir = join(fixtureExtractDir, 'Payload', 'Base.app');
+    }
   });
 
   afterAll(() => {
@@ -109,7 +122,7 @@ describe.skipIf(!hasRcodesign)('signBundle / verifyBundle (real rcodesign)', () 
     await expect(verifyBundle(unsignedPath, rcodesignConfig())).rejects.toMatchObject({ code: 'VERIFY_FAILED' });
   });
 
-  describe.skipIf(!fixtureAppDir)('against a real extracted .app fixture', () => {
+  describe('against a real extracted .app fixture', () => {
     it(
       'signs and then verifies the real bundle successfully',
       async () => {

@@ -157,7 +157,7 @@ export function BuildsBlock({ builds }: { builds: Builds }) {
   };
 
   return (
-    <section className="rounded-xl border border-zinc-200 p-4">
+    <section data-testid="builds-block" className="rounded-xl border border-zinc-200 p-4">
       <h2 className="text-sm font-semibold text-zinc-900">{t("title")}</h2>
       <div className="mt-3 flex flex-col gap-2">
         {latest ? <p className="text-sm text-zinc-700">{statusLabel[latest.status]}</p> : null}
