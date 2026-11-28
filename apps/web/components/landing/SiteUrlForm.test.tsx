@@ -52,9 +52,11 @@ describe("SiteUrlForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("does not submit an empty address", () => {
+  it("keeps the submit button active and validates an empty address on submit", async () => {
     const { container } = renderForm();
+    expect(screen.getByRole("button", { name: messages.home.submit })).toBeEnabled();
     fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent(messages.errors.INVALID_URL);
     expect(push).not.toHaveBeenCalled();
   });
 });

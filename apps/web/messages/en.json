@@ -31,7 +31,7 @@
   "home": {
     "title": "Turn your website into an iPhone app",
     "subtitle": "Enter your site's address — see it inside the app shell right away.",
-    "urlPlaceholder": "Your site's address, e.g. example.com",
+    "urlPlaceholder": "yoursite.com",
     "submit": "Show preview",
     "submitLoading": "Analyzing your site…"
   },
