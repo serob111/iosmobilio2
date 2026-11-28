@@ -92,9 +92,8 @@ export default function LandingPage() {
         <LandingHeader />
 
         <div className="relative mx-auto flex max-w-[1000px] flex-col items-center gap-5 px-5 pb-16 pt-4 text-center sm:px-8 lg:pb-0">
-          <h1 className="font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] lg:text-[64px] lg:leading-[1.05]">
-            <span className="block">{t("hero.titleLine1")}</span>
-            <span className="block">{t("hero.titleLine2")}</span>
+          <h1 className="max-w-[1000px] text-balance font-[family-name:var(--font-unbounded)] text-[clamp(34px,4.2vw,60px)] font-extrabold leading-[1.06] tracking-[-0.03em]">
+            {t("hero.title")}
           </h1>
           <p className="max-w-[560px] text-base leading-relaxed text-lilac lg:text-[19px]">{t("hero.subtitle")}</p>
           <div className="w-full sm:w-auto">
