@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en.json";
+import { NextIntlClientProvider } from "next-intl";
 
 const notFound = vi.hoisted(() => vi.fn());
 
@@ -12,6 +13,8 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+  usePathname: () => "/missing",
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ notFound }));
 
@@ -29,7 +32,7 @@ describe("not-found pages", () => {
 
   it("renders the general 404 with recovery links", async () => {
     const { default: NotFoundPage } = await import("../../app/[locale]/not-found");
-    render(await NotFoundPage());
+    render(<NextIntlClientProvider locale="en" messages={en}>{await NotFoundPage()}</NextIntlClientProvider>);
 
     expect(screen.getByRole("heading", { name: "This page didn't make it into the app" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Go to my apps" })).toHaveAttribute("href", "/projects");
