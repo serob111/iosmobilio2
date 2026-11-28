@@ -2,7 +2,9 @@
   "header": {
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "projects": "Projects"
+    "projects": "Projects",
+    "menuOpen": "Open menu",
+    "menuClose": "Close menu"
   },
   "login": {
     "title": "Sign in or create an account",
