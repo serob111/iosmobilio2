@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { PublicHeader } from "@/components/ui/PublicHeader";
 import { Footer } from "@/components/ui/Footer";
-import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import {
   PLANS,
   PLAN_ORDER,
@@ -28,30 +27,11 @@ const PLAN_CTA_HREF: Record<PlanId, string> = {
 
 export default function PricingPage() {
   const t = useTranslations("pricing");
-  const tLanding = useTranslations("landing");
-  const tHeader = useTranslations("header");
-  const year = new Date().getFullYear();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
 
   return (
     <div className="flex flex-1 flex-col bg-mist text-ink">
-      <PublicHeader
-        nav={
-          <>
-            <Link href="/#how" className="text-slate">{tLanding("nav.how")}</Link>
-            <Link href="/pricing" aria-current="page" className="text-ink">{tLanding("nav.pricing")}</Link>
-            <Link href="/login" className="text-slate">{tHeader("signIn")}</Link>
-          </>
-        }
-        actions={
-          <>
-            <LocaleSwitcher />
-            <Link href="/" className="flex h-11 items-center rounded-pill bg-violet px-5 text-[15px] font-bold text-white">
-              {tLanding("nav.startFree")}
-            </Link>
-          </>
-        }
-      />
+      <PublicHeader />
       <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-10 px-5 pb-20 pt-8 sm:px-8 lg:gap-14">
         <div className="flex flex-col items-center gap-4 text-center">
           <h1 className="max-w-[820px] font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[44px] lg:text-[56px] lg:leading-[1.05]">
@@ -184,15 +164,7 @@ export default function PricingPage() {
         </section>
       </main>
 
-      <Footer
-        nav={
-          <>
-            <Link href="/legal/privacy">Privacy</Link>
-            <Link href="/legal/terms">Terms</Link>
-          </>
-        }
-        copyright={`© ${year} Mobilio`}
-      />
+      <Footer />
     </div>
   );
 }

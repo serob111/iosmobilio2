@@ -26,7 +26,7 @@ const { LandingHeader } = await import("./LandingHeader");
 function renderHeader() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LandingHeader nav={<a href="#how">How it works</a>} startFreeLabel="Start free" />
+      <LandingHeader />
     </NextIntlClientProvider>,
   );
 }

@@ -80,7 +80,6 @@ const FEATURES = [
 export default function LandingPage() {
   const t = useTranslations("landing");
   const tPricing = useTranslations("pricing");
-  const year = new Date().getFullYear();
   const testOnIphonePrice = planPriceForPeriod(PLANS.testOnIphone, "monthly");
   const launchPrice = planPriceForPeriod(PLANS.launch, "monthly");
 
@@ -90,17 +89,7 @@ export default function LandingPage() {
       <section id="top" className="relative overflow-hidden bg-violet text-white">
         <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-40 h-[420px] w-[420px] rounded-full bg-white/[0.07]" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-56 h-[480px] w-[480px] rounded-full bg-ink/20" />
-        <LandingHeader
-          nav={
-            <>
-              <a href="#how" className="hidden text-white sm:inline">{t("nav.how")}</a>
-              <a href="#features" className="hidden text-white sm:inline">{t("nav.features")}</a>
-              <Link href="/pricing" className="hidden text-white sm:inline">{t("nav.pricing")}</Link>
-              <a href="#faq" className="hidden text-white sm:inline">{t("nav.faq")}</a>
-            </>
-          }
-          startFreeLabel={t("nav.startFree")}
-        />
+        <LandingHeader />
 
         <div className="relative mx-auto flex max-w-[1000px] flex-col items-center gap-5 px-5 pb-16 pt-4 text-center sm:px-8 lg:pb-0">
           <h1 className="font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] lg:text-[64px] lg:leading-[1.05]">
@@ -317,16 +306,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <Footer
-        nav={
-          <>
-            <Link href="/legal/privacy">{t("footer.privacy")}</Link>
-            <Link href="/legal/terms">{t("footer.terms")}</Link>
-            <a href="#top">{t("footer.contact")}</a>
-          </>
-        }
-        copyright={t("footer.copyright", { year })}
-      />
+      <Footer />
     </div>
   );
 }

@@ -1,16 +1,33 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "./Logo";
+import { LocaleSwitcher } from "./LocaleSwitcher";
 
 export interface PublicHeaderProps {
   /** "onDark" sits transparently over a colored hero (Landing); "light" is the plain header used on Pricing/Terms. */
   tone?: "onDark" | "light";
-  nav?: ReactNode;
   actions?: ReactNode;
 }
 
-/** Shared shell for marketing-page headers — logo, nav slot, actions slot. Pages supply their own links so each can use the right i18n Link/anchor for its content. */
-export function PublicHeader({ tone = "light", nav, actions }: PublicHeaderProps) {
+/** The shared navigation used by every public page. */
+export function PublicHeader({ tone = "light", actions }: PublicHeaderProps) {
+  const t = useTranslations("landing");
+  const tHeader = useTranslations("header");
+  const linkTone = tone === "onDark" ? "text-white" : "text-slate";
+  const defaultActions = (
+    <>
+      <LocaleSwitcher tone={tone} />
+      <Link href="/login" className={["hidden h-11 items-center px-3.5 text-[15px] font-medium sm:flex", linkTone].join(" ")}>
+        {tHeader("signIn")}
+      </Link>
+      <Link href="/#start" className={["flex h-11 items-center rounded-pill px-5 text-[15px] font-bold", tone === "onDark" ? "bg-lime text-ink" : "bg-violet text-white"].join(" ")}>
+        {t("nav.startFree")}
+      </Link>
+    </>
+  );
   return (
     <header
       className={[
@@ -21,8 +38,16 @@ export function PublicHeader({ tone = "light", nav, actions }: PublicHeaderProps
       <Link href="/" aria-label="Mobilio home">
         <Logo tone={tone === "onDark" ? "white" : "ink"} />
       </Link>
-      {nav ? <nav aria-label="Main" className="flex flex-wrap items-center gap-5 text-[15px] font-semibold">{nav}</nav> : null}
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+      <nav aria-label="Main" className="hidden items-center gap-5 text-[15px] font-semibold sm:flex">
+        <Link href="/#how" className={linkTone}>{t("nav.how")}</Link>
+        <Link href="/#features" className={linkTone}>{t("nav.features")}</Link>
+        <Link href="/pricing" className={linkTone}>{t("nav.pricing")}</Link>
+        <Link href="/#faq" className={linkTone}>{t("nav.faq")}</Link>
+      </nav>
+      <div className="flex items-center gap-2">
+        {defaultActions}
+        {actions}
+      </div>
     </header>
   );
 }

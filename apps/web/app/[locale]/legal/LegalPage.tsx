@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
-import { Logo } from "@/components/ui/Logo";
+import { PublicHeader } from "@/components/ui/PublicHeader";
+import { Footer } from "@/components/ui/Footer";
 import { englishLegal } from "./content/en";
 import { russianLegal } from "./content/ru";
 import type { LegalConfig, LegalDocumentId } from "./content/types";
@@ -17,8 +18,8 @@ export function legalConfig(): LegalConfig {
 export function LegalPage({ locale, documentId }: { locale: string; documentId: LegalDocumentId }) {
   const bundle = locale === "ru" ? russianLegal(legalConfig()) : englishLegal(legalConfig());
   const document = bundle.documents[documentId];
-  return <div className="min-h-screen bg-white text-ink">
-    <header className="border-b border-line"><div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-[22px] sm:px-8"><Link href="/" aria-label="Mobilio"><Logo /></Link><nav aria-label={bundle.mainNav} className="flex gap-[22px] text-[15px] font-semibold text-slate"><Link href="/pricing">{bundle.pricing}</Link><Link href="/login">{bundle.signIn}</Link></nav></div></header>
+  return <div className="flex min-h-screen flex-col bg-white text-ink">
+    <div className="border-b border-line"><PublicHeader /></div>
     <div className="mx-auto flex max-w-[1240px] flex-wrap items-start gap-12 px-4 pb-20 pt-12 sm:px-8">
       <nav aria-label={bundle.legalNav} className="flex min-w-0 flex-[1_1_220px] flex-col gap-1 text-[15px] font-semibold">{IDS.map(id => <Link key={id} href={`/legal/${id}`} aria-current={id === documentId ? "page" : undefined} className={`flex min-h-11 items-center rounded-xl px-3.5 ${id === documentId ? "bg-mist text-ink" : "text-slate"}`}>{bundle.documents[id].title}</Link>)}</nav>
       <article className="flex min-w-0 max-w-[760px] flex-[999_1_560px] flex-col gap-7 text-[17px] leading-[1.65]">
@@ -28,5 +29,6 @@ export function LegalPage({ locale, documentId }: { locale: string; documentId: 
         <a href={`mailto:${legalConfig().email}`} className="font-semibold text-violet underline">{legalConfig().email}</a>
       </article>
     </div>
+    <Footer />
   </div>;
 }

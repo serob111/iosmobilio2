@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/authClient";
 import { fetchMe, type MeResponse } from "@/lib/apiClient";
 import { PublicHeader } from "@/components/ui/PublicHeader";
-import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 
 const CURRENT_ORG_STORAGE_KEY = "mobilio.currentOrgId";
 
@@ -18,7 +17,7 @@ const CURRENT_ORG_STORAGE_KEY = "mobilio.currentOrgId";
  * option` / "Sign out" / "Sign in" assertions on "/" depend on, so it can't just
  * disappear behind the redesign.
  */
-export function LandingHeader({ nav, startFreeLabel }: { nav: ReactNode; startFreeLabel: string }) {
+export function LandingHeader() {
   const tHeader = useTranslations("header");
   const router = useRouter();
   const [me, setMe] = useState<MeResponse | null | "loading">("loading");
@@ -52,21 +51,9 @@ export function LandingHeader({ nav, startFreeLabel }: { nav: ReactNode; startFr
   return (
     <PublicHeader
       tone="onDark"
-      nav={nav}
       actions={
-        me === "loading" ? null : me === null ? (
-          <>
-            <LocaleSwitcher tone="onDark" />
-            <Link href="/login" className="hidden h-11 items-center px-3.5 text-[15px] font-medium text-white sm:flex">
-              {tHeader("signIn")}
-            </Link>
-            <a href="#start" className="flex h-11 items-center rounded-pill bg-lime px-5 text-[15px] font-bold text-ink">
-              {startFreeLabel}
-            </a>
-          </>
-        ) : (
+        me === "loading" || me === null ? undefined : (
           <div className="flex flex-wrap items-center gap-2.5">
-            <LocaleSwitcher tone="onDark" />
             {me.organizations.length > 0 ? (
               <select
                 value={currentOrgId}

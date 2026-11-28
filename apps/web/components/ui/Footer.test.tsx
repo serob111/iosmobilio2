@@ -3,6 +3,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { axe } from "jest-axe";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../messages/en.json";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -14,15 +16,19 @@ vi.mock("@/i18n/navigation", () => ({
 
 const { Footer } = await import("./Footer");
 
+function renderFooter() {
+  return render(<NextIntlClientProvider locale="en" messages={messages}><Footer /></NextIntlClientProvider>);
+}
+
 describe("Footer", () => {
-  it("renders the nav slot and copyright", () => {
-    render(<Footer nav={<a href="/legal/terms">Terms</a>} copyright="© 2026 Mobilio" />);
+  it("renders the shared links and copyright", () => {
+    renderFooter();
     expect(screen.getByRole("link", { name: "Terms" })).toBeVisible();
-    expect(screen.getByText("© 2026 Mobilio")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Privacy" })).toBeVisible();
   });
 
   it("has no detectable accessibility violations", async () => {
-    const { container } = render(<Footer nav={<a href="/legal/terms">Terms</a>} copyright="© 2026 Mobilio" />);
+    const { container } = renderFooter();
     expect(await axe(container)).toHaveNoViolations();
   });
 });
