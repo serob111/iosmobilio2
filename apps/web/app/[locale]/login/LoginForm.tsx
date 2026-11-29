@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/authClient";
 import { safeCallbackPath } from "@/lib/safeCallbackPath";
@@ -17,6 +17,7 @@ const RESEND_SECONDS = 30;
 
 export function LoginForm() {
   const t = useTranslations("login");
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -65,7 +66,11 @@ export function LoginForm() {
   async function sendLink(targetEmail: string) {
     setStatus("sending");
     try {
-      await authClient.signIn.magicLink({ email: targetEmail, callbackURL: callbackURL() });
+      await authClient.signIn.magicLink({
+        email: targetEmail,
+        callbackURL: callbackURL(),
+        metadata: { locale },
+      });
       setSentTo(targetEmail);
       setStatus("sent");
       startResendTimer();

@@ -7,6 +7,7 @@ import { OrganizationsService } from './organizations.service.js';
 import { requireString, requireRole, optionalSegment } from './validation.js';
 import '../auth/auth.types.js';
 import '../tenant/tenant.types.js';
+import { emailLocaleFromRequest } from '../mail/email-locale.js';
 
 @Controller('orgs')
 export class OrganizationsController {
@@ -33,7 +34,13 @@ export class OrganizationsController {
     const record = body as Record<string, unknown> | null;
     const email = requireString(record?.email, 'email');
     const role = requireRole(record?.role);
-    return this.organizationsService.inviteMember(request.tenant!.orgId, request.tenant!.userId, email, role);
+    return this.organizationsService.inviteMember(
+      request.tenant!.orgId,
+      request.tenant!.userId,
+      email,
+      role,
+      emailLocaleFromRequest(request),
+    );
   }
 
   @Delete(':orgId/invitations/:invitationId')

@@ -43,6 +43,12 @@ English hero lines at desktop and mobile widths, and keeps the Russian dash atta
 its first line with a non-breaking space. The three landing images were recaptured from
 the production build.
 
+Locale detection is disabled: unprefixed routes always default to English, while the
+language switcher keeps explicit Russian navigation in `/ru` and persists `NEXT_LOCALE`.
+Magic-link and organization-invitation emails use that explicitly selected locale and
+fall back to English without consulting `Accept-Language`. Playwright coverage for the
+three requested routing cases is present but remains unrun pending the owner's signal.
+
 ## Branch infrastructure
 
 - `AGENTS.md` defines the design-web boundary and report format (`8c2821c`).
@@ -58,8 +64,8 @@ Recorded on 2026-11-29 for `apps/web` only, as requested:
 
 - typecheck: passed;
 - lint: passed with no warnings;
-- Vitest: 35 files, 163 tests passed;
-- production `next build`: passed.
+- Vitest: 36 files, 166 tests passed;
+- production `next build`: not rerun for this locale-only change (the preceding Part A build passed).
 
 Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
 wait for the owner's explicit signal.

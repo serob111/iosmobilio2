@@ -22,6 +22,7 @@ function interpolate(template: string, values?: Record<string, unknown>): string
 // Same approach as TryPage.test.tsx, extended with .rich since this page uses t.rich for
 // the terms notice / "draft waiting" / "sent to" copy.
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: (namespace: string) => {
     const dict = (enMessages as MessageDict)[namespace] as MessageDict;
     const t = (key: string, values?: Record<string, unknown>) => {
@@ -122,7 +123,10 @@ describe("LoginForm", () => {
 
     await screen.findByRole("heading", { name: "Check your email" });
     expect(signInMagicLink).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "anna@lumenstore.com" }),
+      expect.objectContaining({
+        email: "anna@lumenstore.com",
+        metadata: { locale: "en" },
+      }),
     );
 
     const resendButton = screen.getByRole("button", { name: /Resend in \d+ s/ });

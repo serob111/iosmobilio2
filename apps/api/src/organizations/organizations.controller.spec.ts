@@ -14,7 +14,7 @@ function fakeService(overrides: Partial<Record<keyof OrganizationsService, Retur
   } as unknown as OrganizationsService;
 }
 
-const request = { user: { id: 'user-1' }, tenant: { orgId: 'org-1', userId: 'user-1' } } as never;
+const request = { user: { id: 'user-1' }, tenant: { orgId: 'org-1', userId: 'user-1' }, headers: {} } as never;
 
 describe('OrganizationsController', () => {
   describe('create', () => {
@@ -69,7 +69,21 @@ describe('OrganizationsController', () => {
       const result = await controller.invite(request, { email: 'a@example.com', role: 'member' });
 
       expect(result).toEqual({ invitationId: 'inv-1' });
-      expect(inviteMember).toHaveBeenCalledWith('org-1', 'user-1', 'a@example.com', 'member');
+      expect(inviteMember).toHaveBeenCalledWith('org-1', 'user-1', 'a@example.com', 'member', 'en');
+    });
+
+    it('uses the locale saved by the site switcher and ignores browser language', async () => {
+      const inviteMember = vi.fn().mockResolvedValue({ invitationId: 'inv-1' });
+      const controller = new OrganizationsController(fakeService({ inviteMember }));
+      const localizedRequest = {
+        user: { id: 'user-1' },
+        tenant: { orgId: 'org-1', userId: 'user-1' },
+        headers: { cookie: 'NEXT_LOCALE=ru', 'accept-language': 'en-US' },
+      } as never;
+
+      await controller.invite(localizedRequest, { email: 'a@example.com', role: 'member' });
+
+      expect(inviteMember).toHaveBeenCalledWith('org-1', 'user-1', 'a@example.com', 'member', 'ru');
     });
 
     it('rejects an invalid role', async () => {

@@ -16,4 +16,12 @@ describe('magicLinkEmail', () => {
     expect(message.html).not.toContain('<script>');
     expect(message.html).toContain('&lt;script&gt;');
   });
+
+  it('renders Russian copy only when Russian was explicitly selected', () => {
+    const message = magicLinkEmail('anna@example.com', 'https://mobilio.app/auth/verify?token=abc', 'ru');
+
+    expect(message.subject).toBe('Ссылка для входа в Mobilio');
+    expect(message.body).toContain('Войти в Mobilio');
+    expect(message.html).toContain('Нажмите кнопку');
+  });
 });

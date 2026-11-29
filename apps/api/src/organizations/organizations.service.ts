@@ -12,6 +12,8 @@ import { slugify } from '@mobilio/config';
 import { uuidv7 } from 'uuidv7';
 import { DbService } from '../db/db.service.js';
 import { MAIL_SENDER, type MailSender } from '../mail/mail-sender.js';
+import type { EmailLocale } from '../mail/email-locale.js';
+import { organizationInviteEmail } from '../mail/organization-invite-email.js';
 
 export type OrgRole = 'owner' | 'admin' | 'member';
 export type OrgSegment = 'owner' | 'agency' | 'developer';
@@ -100,6 +102,7 @@ export class OrganizationsService {
     invitedByUserId: string,
     email: string,
     role: OrgRole,
+    locale: EmailLocale = 'en',
   ): Promise<{ invitationId: string }> {
     const rawToken = randomBytes(32).toString('hex');
     const tokenHash = hashToken(rawToken);
@@ -117,11 +120,9 @@ export class OrganizationsService {
     });
 
     const inviteUrl = `${process.env.WEB_ORIGIN ?? 'http://localhost:3000'}/invitations/accept?token=${rawToken}`;
-    await this.mailSender.send({
-      to: email,
-      subject: `You've been invited to join ${org?.name ?? 'an organization'} on Mobilio`,
-      body: `Join here: ${inviteUrl}`,
-    });
+    await this.mailSender.send(
+      organizationInviteEmail(email, org?.name ?? 'an organization', inviteUrl, locale),
+    );
 
     return { invitationId };
   }
