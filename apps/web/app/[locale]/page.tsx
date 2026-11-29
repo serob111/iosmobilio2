@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Footer } from "@/components/ui/Footer";
 import { SiteUrlForm } from "@/components/landing/SiteUrlForm";
@@ -79,6 +79,7 @@ const FEATURES = [
 
 export default function LandingPage() {
   const t = useTranslations("landing");
+  const locale = useLocale();
   const tPricing = useTranslations("pricing");
   const testOnIphonePrice = planPriceForPeriod(PLANS.testOnIphone, "monthly");
   const launchPrice = planPriceForPeriod(PLANS.launch, "monthly");
@@ -91,9 +92,10 @@ export default function LandingPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-56 h-[480px] w-[480px] rounded-full bg-ink/20" />
         <LandingHeader />
 
-        <div className="relative mx-auto flex max-w-[1000px] flex-col items-center gap-5 px-5 pb-16 pt-4 text-center sm:px-8 lg:pb-0">
-          <h1 className="max-w-[1000px] text-balance font-[family-name:var(--font-unbounded)] text-[clamp(34px,4.2vw,60px)] font-extrabold leading-[1.06] tracking-[-0.03em]">
-            {t("hero.title")}
+        <div className="relative mx-auto flex max-w-[1240px] flex-col items-center gap-5 px-5 pb-16 pt-4 text-center sm:px-8 lg:pb-0">
+          <h1 className={["max-w-[1240px] text-balance font-[family-name:var(--font-unbounded)] font-extrabold leading-[1.06] tracking-[-0.03em]", locale === "ru" ? "text-[clamp(27px,3.7vw,52px)]" : "text-[clamp(27px,4.2vw,60px)]"].join(" ")}>
+            <span className="block">{t("hero.titleLine1")}</span>
+            <span className="block">{t("hero.titleLine2")}</span>
           </h1>
           <p className="max-w-[560px] text-base leading-relaxed text-lilac lg:text-[19px]">{t("hero.subtitle")}</p>
           <div className="w-full sm:w-auto">

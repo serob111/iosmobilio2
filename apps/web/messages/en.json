@@ -44,7 +44,8 @@
       "startFree": "Start free"
     },
     "hero": {
-      "title": "Any website. A real iPhone app.",
+      "titleLine1": "Any website.",
+      "titleLine2": "A real iPhone app.",
       "subtitle": "Stores, restaurants, studios. Paste your link and watch it become an app you can put on the App Store.",
       "badgePush": "Push notifications included",
       "badgeNoMac": "No Mac needed"

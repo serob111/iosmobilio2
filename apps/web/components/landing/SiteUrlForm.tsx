@@ -69,12 +69,12 @@ export function SiteUrlForm({ id, variant = "hero" }: SiteUrlFormProps) {
           disabled={loading}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="h-[50px] min-w-0 flex-1 rounded-pill border-0 bg-white px-5 text-[17px] text-ink outline-none placeholder:text-slate/70 disabled:opacity-60 sm:bg-transparent"
+          className="h-[52px] min-h-[52px] w-full min-w-0 shrink-0 rounded-pill border-0 bg-white px-5 text-[17px] text-ink outline-none placeholder:text-slate/70 disabled:opacity-60 sm:min-w-0 sm:flex-1 sm:bg-transparent"
         />
         <button
           type="submit"
           disabled={loading}
-          className="h-[50px] w-full shrink-0 rounded-pill border-0 bg-ink px-6 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-wait sm:w-auto"
+          className="h-[52px] min-h-[52px] w-full shrink-0 rounded-pill border-0 bg-ink px-6 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-wait sm:w-auto"
         >
           {loading ? t("submitLoading") : t("submit")}
         </button>

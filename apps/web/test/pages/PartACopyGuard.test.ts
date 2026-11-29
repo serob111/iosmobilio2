@@ -14,4 +14,9 @@ describe("Part A copy", () => {
   it.each([["en", en], ["ru", ru]] as const)("contains no unresolved placeholders in %s", (_locale, messages) => {
     expect(strings(messages).filter(value => PLACEHOLDER.test(value))).toEqual([]);
   });
+
+  it("keeps the landing hero lines intentional in both locales", () => {
+    expect(en.landing.hero).toMatchObject({ titleLine1: "Any website.", titleLine2: "A real iPhone app." });
+    expect(ru.landing.hero).toMatchObject({ titleLine1: "Любой сайт\u00a0—", titleLine2: "настоящее приложение для iPhone" });
+  });
 });

@@ -38,6 +38,11 @@ The requested landing, My apps, and sign-in evidence was recaptured from `next s
 after a successful production build with `E2E_USE_BUILD=1`; there is no development
 toolbar in the images.
 
+Final landing polish keeps both mobile URL forms at 52px, preserves the two intentional
+English hero lines at desktop and mobile widths, and keeps the Russian dash attached to
+its first line with a non-breaking space. The three landing images were recaptured from
+the production build.
+
 ## Branch infrastructure
 
 - `AGENTS.md` defines the design-web boundary and report format (`8c2821c`).
@@ -53,7 +58,7 @@ Recorded on 2026-11-29 for `apps/web` only, as requested:
 
 - typecheck: passed;
 - lint: passed with no warnings;
-- Vitest: 35 files, 162 tests passed;
+- Vitest: 35 files, 163 tests passed;
 - production `next build`: passed.
 
 Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
