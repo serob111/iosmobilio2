@@ -27,7 +27,7 @@ Goal: replace the ~10-minute GitHub Actions macOS build-from-source with repacki
 pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign with
 `rcodesign`, re-zip, target under 2 minutes, runnable on an ordinary Linux box.
 
-**Done** (through `933a185`, 2026-11-26 — HEAD of `stage-3`):
+**Done** (through `c9869ab`, 2026-11-29 — HEAD of `stage-3`):
 - `packages/repacker`: streaming zip extract/create + checksum, Info.plist patching, client
   icon/splash generation (`sharp`), config/splash bundle + entitlements/profile writing,
   `rcodesign` sign+verify, full `repack()` orchestrator (`d6e2822`..`466658f`).
@@ -45,16 +45,51 @@ pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign w
 - `apps/web`: closed a real MSW `onUnhandledRequest`-bypass gap in apps/web's own test
   suite, same catch-all-handler fix already shipped for apps/api (`91288fa`). Live build
   progress in `BuildsBlock` — `step_timings` surfaced as a per-step checklist with
-  durations, humanized from the repack job's own step names, plus the actual
-  `itms-services://` "Install on iPhone" link (merely linking the raw `.ipa` triggers no
-  install prompt on-device) and a corrected Ad Hoc disclaimer (`933a185`).
+  durations, plus the actual `itms-services://` "Install on iPhone" link (merely linking
+  the raw `.ipa` triggers no install prompt on-device) and a corrected Ad Hoc disclaimer
+  (`933a185`).
+- **Fixed a real cross-org data-isolation bug found via the intermittent "Build \<id\> not
+  found" CI flake**: `builds_watchdog` (migration 0012) was `FOR ALL TO mobilio_migrator`
+  with no `org_id` condition — `fail_stuck_builds()` only ever needed SELECT+UPDATE, but
+  the extra DELETE grant let an unscoped `delete(builds)` cleanup in one test file's own
+  org context reach a *different* org's concurrently-running queued/building row, since
+  Postgres ORs permissive policies for the same role together. New migration 0030 narrows
+  it to `builds_watchdog_select`/`builds_watchdog_update` only; every migrator cleanup
+  delete this audit found relying on the gap (across `packages/db`/`apps/worker`
+  integration tests) now scopes explicitly by `org_id`/tracked id instead of a bare
+  `delete(table)`. `apps/worker`'s full suite: 20/20 clean runs after the fix (`f022748`).
+- `BuildsBlock`'s per-step progress checklist no longer renders raw internal step names
+  (`humanizeStepName`'s mechanical "Ensure Ad Hoc Profile" etc.) — replaced with a fixed
+  map of the ~20 known repack steps into 6 visible, translated (en/ru) stages (preparing,
+  registering the app with Apple, profile for your iPhones, building, signing, uploading),
+  several technical steps collapsing into one summed entry; an unrecognized future step
+  renders as a generic "Processing…" (`6262c73`).
+- **Фаза 6 (repack)**: a shared fixture `base.ipa` generator for tests/CI
+  (`test/fixtures/fixture-base-ipa.ts`); a real, non-mocked end-to-end `repack()`
+  integration test (`test/repack.integration.spec.ts`) exercising a genuine `rcodesign`
+  sign+verify subprocess call, gated the same way the pre-existing
+  `sign.integration.spec.ts` already was (and whose own dead "real extracted .app
+  fixture" block is now actually wired up to run); `npm run bench:repack` asserting p95
+  repack duration against the <2-minute target from
+  [[2026-11-21-repack-not-full-build-for-adhoc]]; a new `POST /builds/:id/progress`
+  runner callback (the HTTP-callback equivalent of the worker's own direct-DB
+  `step_timings` writes) plus a Playwright E2E test for the full "Test on iPhone" flow
+  (queued → building, with real incremental grouped step_timings and no leaked internal
+  step names → done → a real hit against the public `install.ipa` endpoint); and a
+  `packages/repacker/README.md` covering the architecture, the
+  `build-shell-base.yml`/`activate-shell-release.yml` release process, every env var, and
+  an explicit Limitations section (`e17cec9`, `c9869ab`).
+- Noted, not yet implemented: the Ad Hoc install link needs to become token-based
+  (random token, sha256 stored, expiry + revocation) instead of today's bare
+  build-id-keyed link — tracked under item 3 of the plan below (`6fd5cd7`).
 
-**Next** (Фаза 6 of repack, not yet started): fixture base `.ipa` for tests/CI, a real
-end-to-end repack integration test, `npm run bench:repack` with p50/p95 assertions against
-the <2-minute target, a Playwright E2E test for the full "Test on iPhone" flow, and a
-README covering the repack architecture/release process/env vars/limitations. After that:
-verify a repacked `.ipa` actually installs and launches on a real iPhone via the
-manifest/install endpoints (device testing — can't be done from this sandbox).
+**Next**: the one remaining repack-stage item is device-level verification — confirm a
+repacked `.ipa` actually installs and launches on a real iPhone via the manifest/install
+endpoints. Blocked on hardware + a real Apple Developer account (see Open questions
+below); not reachable from this sandbox or current CI (`rcodesign` itself isn't installed
+in either yet — Фаза 6's real-signing test and `bench:repack` currently skip everywhere
+except a machine with it configured locally). Everything else sandbox-reachable for this
+stage is done.
 
 ## Parallel branch: design-web
 
@@ -89,3 +124,8 @@ merges separately when ready.
   [Public Suffix List](https://publicsuffix.org/submit/) submission before public launch).
 - GitHub repository secrets still needed for a real (non-test) deploy: `API_PUBLIC_URL`,
   `SHELL_RELEASE_SECRET`.
+- `rcodesign` isn't installed anywhere yet (this sandbox or CI) — `packages/repacker`'s two
+  `*.integration.spec.ts` real-signing tests and `bench:repack` all skip until
+  `REPACKER_RCODESIGN_PATH`/`REPACKER_RCODESIGN_SHA256` point at a real binary somewhere.
+  Deliberately not wired into CI by guessing a pinned download URL/sha256 — see
+  `packages/repacker/README.md`'s Limitations section.
