@@ -23,6 +23,21 @@ The branch was synchronized with `origin/stage-3` in `4e895be`.
 
 English/Russian desktop and mobile evidence is stored in `docs/design/implemented`.
 
+## Part A review fixes
+
+- Landing URL forms validate on submit and stack below 640px (`4dd5323`).
+- Public pages share one header/footer (`41c2327`), with an accessible mobile menu
+  (`e347f7b`).
+- My apps uses the project icon endpoint, brand-color fallback, and localized relative
+  time (`c94d68e`).
+- Sign-in uses email-link wording and no unverified Google action (`c0557c1`).
+- The localized hero headline uses responsive `clamp()` sizing (`1f3d033`).
+- Public-page test fixtures were aligned with the shared chrome (`9037284`).
+
+The requested landing, My apps, and sign-in evidence was recaptured from `next start`
+after a successful production build with `E2E_USE_BUILD=1`; there is no development
+toolbar in the images.
+
 ## Branch infrastructure
 
 - `AGENTS.md` defines the design-web boundary and report format (`8c2821c`).
@@ -32,7 +47,19 @@ English/Russian desktop and mobile evidence is stored in `docs/design/implemente
 - `e2e/server.ts` remains the stage-3 implementation with only its listen port made
   configurable. A duplicate Next 16 server start was not reproduced in the isolated run.
 
-## Last completed validation
+## Latest review validation
+
+Recorded on 2026-11-29 for `apps/web` only, as requested:
+
+- typecheck: passed;
+- lint: passed with no warnings;
+- Vitest: 35 files, 162 tests passed;
+- production `next build`: passed.
+
+Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
+wait for the owner's explicit signal.
+
+## Prior full validation
 
 Recorded on 2026-11-28 before Redis/S3 isolation was added; do not treat it as validation
 of the latest infrastructure change:
