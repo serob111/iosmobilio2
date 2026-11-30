@@ -305,7 +305,23 @@ describe.skipIf(!hasLiveServices || !hasRcodesign)(
       });
     });
 
+    // Same targeted-key reset as apps/api's own builds.integration.spec.ts/apps/web's
+    // journey.spec.ts — Better Auth's magic-link rate limit (5/60s) is shared across
+    // this loopback IP regardless of which test file hit it, and this Redis instance
+    // isn't flushed between runs within a session.
+    async function resetRateLimitBuckets(): Promise<void> {
+      const redis = new Redis(process.env.REDIS_URL!);
+      try {
+        const keys = await redis.keys('*|/sign-in/magic-link');
+        keys.push(...(await redis.keys('*|/magic-link/verify')));
+        if (keys.length > 0) await redis.del(...keys);
+      } finally {
+        await redis.quit();
+      }
+    }
+
     async function signInByMagicLink(email: string): Promise<string> {
+      await resetRateLimitBuckets();
       const signInRes = await fetch(`${API_BASE}/api/auth/sign-in/magic-link`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' },
