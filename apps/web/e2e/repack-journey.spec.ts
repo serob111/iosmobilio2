@@ -3,9 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import enMessages from '../messages/en.json';
 import ruMessages from '../messages/ru.json';
-import { extractUrl, readMailLines, resetRateLimitBuckets, waitForMail } from './helpers';
+import { E2E_API_ORIGIN, extractUrl, readMailLines, resetRateLimitBuckets, waitForMail } from './helpers';
 
-const API_BASE = 'http://localhost:3011';
+const API_BASE = E2E_API_ORIGIN;
 const ZIP_HEADER = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 
 type Locale = 'en' | 'ru';
@@ -84,8 +84,9 @@ async function signInAndClaimProject(page: Page, locale: Locale, email: string, 
   const t = MESSAGES[locale];
 
   await page.goto(localePath(locale, '/'));
-  await page.getByPlaceholder(t.home.urlPlaceholder).fill(`http://127.0.0.1:${site.port}/`);
-  await page.getByRole('button', { name: t.home.submit }).click();
+  const hero = page.locator('#top');
+  await hero.getByPlaceholder(t.home.urlPlaceholder).fill(`http://127.0.0.1:${site.port}/`);
+  await hero.getByRole('button', { name: t.home.submit }).click();
   await page.waitForURL('**/try');
 
   const sinceSignIn = readMailLines().length;
