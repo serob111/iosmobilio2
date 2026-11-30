@@ -218,6 +218,13 @@
       "when": 1795645200000,
       "tag": "0030_builds_watchdog_select_update_only",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795900800000,
+      "tag": "0031_drafts_preview_links_cleanup_select_delete_only",
+      "breakpoints": true
     }
   ]
 }

@@ -64,25 +64,34 @@ describe.skipIf(!hasLiveDb)('drafts RLS (live Postgres)', () => {
   });
 
   /**
-   * expiresAt in the past can't go through the token-scoped insert path anymore — the
-   * WITH CHECK clause on drafts_token_access now requires expires_at > now(). Inserting
-   * directly as migrator, with no token context, still succeeds: drafts_cleanup is
-   * FOR ALL (not just FOR DELETE), and Postgres uses its USING clause as the WITH CHECK
-   * too when none is given separately — so an insert of an already-expired row passes
-   * via drafts_cleanup even though it fails drafts_token_access.
+   * expiresAt in the past can't go through the token-scoped insert path at all —
+   * drafts_token_access's WITH CHECK requires expires_at > now() on the inserted row.
+   * drafts_cleanup (0007) used to be FOR ALL, which gave mobilio_migrator an implicit
+   * WITH CHECK (defaults to USING when none is given separately) letting it insert an
+   * already-expired row directly, bypassing drafts_token_access entirely — that
+   * capability was never something cleanup_expired_drafts() itself needed (it only
+   * SELECTs/DELETEs), and migration 0031 narrowed drafts_cleanup to exactly
+   * SELECT+DELETE, closing it.
+   *
+   * No bypass needed to get an already-expired fixture row, though: insert a real row
+   * through the normal token-scoped path with an expiry a few hundred ms in the
+   * future (satisfies drafts_token_access's WITH CHECK at insert time), then wait past
+   * it — by the time the caller uses the returned id, the row is genuinely expired,
+   * same as it would be for any real draft a user simply never came back to in time.
    */
   async function insertExpiredDirectly(tokenHash: string): Promise<string> {
     const id = uuidv7();
-    await migrator.db.insert(drafts).values({
-      id,
-      name: 'Expired',
-      sourceUrl: 'https://example.com',
-      config: {},
-      tokenHash,
-      // 30s margin, not 1s — comfortably outlasts ordinary host/container clock skew
-      // (e.g. right after a Docker Desktop/WSL2 restart) so this doesn't flake.
-      expiresAt: new Date(Date.now() - 30_000),
-    });
+    await runInTokenLookupContext(migrator.db, tokenHash, () =>
+      getTenantDb().insert(drafts).values({
+        id,
+        name: 'Expired',
+        sourceUrl: 'https://example.com',
+        config: {},
+        tokenHash,
+        expiresAt: new Date(Date.now() + 200),
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
     return id;
   }
 
