@@ -1,61 +1,64 @@
-/**
- * The one place plan prices and feature lists live. Both the landing page's pricing
- * teaser and the full /pricing page render off this — never hardcode a price or a
- * feature list in a component.
- */
+/** The only source for plan prices, feature order and feature availability. */
 export type PlanId = 'preview' | 'testOnIphone' | 'launch' | 'growth' | 'agency';
-
 export type BillingPeriod = 'monthly' | 'yearly';
+export type FeatureStatus = 'available' | 'soon';
 
-export interface PlanPrice {
-  /** USD, whole dollars. `null` for plans priced per request (none today) or already covered by `once`. */
-  monthly: number | null;
-  yearly: number | null;
-  /** Set only for one-time plans (Preview is free, Test on iPhone is a single $29 charge). */
-  once: number | null;
-}
+export type PlanFeatureId =
+  | 'unlimitedPreviews' | 'sharePreviewLink' | 'mobilioPreviewApp' | 'editAppearance'
+  | 'twoIphones' | 'customIdentity' | 'unlimitedRebuilds' | 'noAppleAccount' | 'testCredit'
+  | 'onePublishedApp' | 'guidedPublishing' | 'broadcastPush' | 'faceIdLock' | 'deviceTools'
+  | 'ratingAndQuickActions' | 'appAnalytics' | 'appleReviewHelp'
+  | 'everythingStarter' | 'faceIdSignIn' | 'socialSignIn' | 'behaviorPush' | 'personalPush'
+  | 'inAppPurchases' | 'ads' | 'fiveTeammates' | 'prioritySupport'
+  | 'tenPublishedApps' | 'everythingPro' | 'clientAppleAccounts' | 'unbrandedPreviews' | 'unlimitedTeammates';
 
+export type NativeFeatureId =
+  | 'faceId' | 'socialSignIn' | 'pushNotifications' | 'scanner' | 'cameraPhotos'
+  | 'location' | 'ratingPrompt' | 'analytics' | 'inAppPurchases' | 'ads';
+
+export interface Feature<Id extends string = string> { id: Id; status: FeatureStatus; }
+export interface PlanPrice { monthly: number | null; yearly: number | null; once: number | null; }
 export interface Plan {
   id: PlanId;
   price: PlanPrice;
+  features: readonly Feature<PlanFeatureId>[];
   mostPopular?: boolean;
-  /** How many published apps this plan allows — drives the Projects page's plan banner once Paddle billing exists. */
   publishedAppLimit: number;
 }
 
+const available = <Id extends string>(id: Id): Feature<Id> => ({ id, status: 'available' });
+const soon = <Id extends string>(id: Id): Feature<Id> => ({ id, status: 'soon' });
+
 export const PLANS: Record<PlanId, Plan> = {
   preview: {
-    id: 'preview',
-    price: { monthly: 0, yearly: 0, once: null },
-    publishedAppLimit: 0,
+    id: 'preview', price: { monthly: 0, yearly: 0, once: null }, publishedAppLimit: 0,
+    features: [available('unlimitedPreviews'), available('sharePreviewLink'), available('mobilioPreviewApp'), available('editAppearance')],
   },
   testOnIphone: {
-    id: 'testOnIphone',
-    price: { monthly: null, yearly: null, once: 29 },
-    publishedAppLimit: 0,
+    id: 'testOnIphone', price: { monthly: null, yearly: null, once: 29 }, publishedAppLimit: 0,
+    features: [available('twoIphones'), available('customIdentity'), available('unlimitedRebuilds'), available('noAppleAccount'), available('testCredit')],
   },
   launch: {
-    id: 'launch',
-    price: { monthly: 49, yearly: 39, once: null },
-    mostPopular: true,
-    publishedAppLimit: 1,
+    id: 'launch', price: { monthly: 29, yearly: 199, once: null }, mostPopular: true, publishedAppLimit: 1,
+    features: [available('onePublishedApp'), available('guidedPublishing'), available('broadcastPush'), available('faceIdLock'), available('deviceTools'), available('ratingAndQuickActions'), available('appAnalytics'), available('appleReviewHelp')],
   },
   growth: {
-    id: 'growth',
-    price: { monthly: 99, yearly: 79, once: null },
-    publishedAppLimit: 3,
+    id: 'growth', price: { monthly: 69, yearly: 590, once: null }, publishedAppLimit: 1,
+    features: [available('everythingStarter'), available('faceIdSignIn'), available('socialSignIn'), available('behaviorPush'), available('personalPush'), soon('inAppPurchases'), soon('ads'), available('fiveTeammates'), available('prioritySupport')],
   },
   agency: {
-    id: 'agency',
-    price: { monthly: 299, yearly: 239, once: null },
-    publishedAppLimit: 10,
+    id: 'agency', price: { monthly: 199, yearly: 1990, once: null }, publishedAppLimit: 10,
+    features: [available('tenPublishedApps'), available('everythingPro'), available('clientAppleAccounts'), available('unbrandedPreviews'), available('unlimitedTeammates')],
   },
 };
 
-/** Done-for-you App Store publishing add-on — a flat one-time fee on top of any paid plan. */
-export const DONE_FOR_YOU_PUBLISHING_PRICE_USD = 299;
+export const NATIVE_FEATURES: readonly Feature<NativeFeatureId>[] = [
+  available('faceId'), available('socialSignIn'), available('pushNotifications'), available('scanner'),
+  available('cameraPhotos'), available('location'), available('ratingPrompt'), available('analytics'),
+  soon('inAppPurchases'), soon('ads'),
+];
 
-/** Apple's own yearly fee for the Apple Developer Program — not Mobilio's price, just quoted alongside it. */
+export const DONE_FOR_YOU_PUBLISHING_PRICE_USD = 299;
 export const APPLE_DEVELOPER_PROGRAM_PRICE_USD = 99;
 
 export function planPriceForPeriod(plan: Plan, period: BillingPeriod): number | null {
@@ -63,4 +66,10 @@ export function planPriceForPeriod(plan: Plan, period: BillingPeriod): number | 
   return period === 'yearly' ? plan.price.yearly : plan.price.monthly;
 }
 
+export function yearlySavingsPercent(plan: Plan): number {
+  if (plan.price.monthly === null || plan.price.yearly === null || plan.price.monthly === 0) return 0;
+  return Math.round((1 - plan.price.yearly / (plan.price.monthly * 12)) * 100);
+}
+
+export const MAX_YEARLY_SAVINGS_PERCENT = Math.max(...Object.values(PLANS).map(yearlySavingsPercent));
 export const PLAN_ORDER: PlanId[] = ['preview', 'testOnIphone', 'launch', 'growth', 'agency'];

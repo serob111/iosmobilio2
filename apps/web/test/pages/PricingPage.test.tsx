@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import enMessages from "../../messages/en.json";
+import { PLANS, PLAN_ORDER, planPriceForPeriod } from "@mobilio/config";
 
 type MessageDict = Record<string, unknown>;
 
@@ -49,11 +50,9 @@ describe("PricingPage", () => {
     const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
-    expect(screen.getByText("$0")).toBeVisible();
-    expect(screen.getByText("$29")).toBeVisible();
-    expect(screen.getByText("$49")).toBeVisible();
-    expect(screen.getByText("$99")).toBeVisible();
-    expect(screen.getByText("$299")).toBeVisible();
+    for (const planId of PLAN_ORDER) {
+      expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "monthly")}`).length).toBeGreaterThan(0);
+    }
     expect(screen.queryByText(/\[.*\]/)).not.toBeInTheDocument();
   });
 
@@ -64,9 +63,9 @@ describe("PricingPage", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Yearly · save 20%" }));
 
-    expect(screen.getByText("$39")).toBeVisible();
-    expect(screen.getByText("$79")).toBeVisible();
-    expect(screen.getByText("$239")).toBeVisible();
+    for (const planId of PLAN_ORDER) {
+      expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "yearly")}`).length).toBeGreaterThan(0);
+    }
     // The one-time plans don't change with the billing period toggle.
     expect(screen.getByText("$0")).toBeVisible();
     expect(screen.getByText("$29")).toBeVisible();

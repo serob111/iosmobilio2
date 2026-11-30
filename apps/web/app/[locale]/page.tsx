@@ -81,6 +81,7 @@ export default function LandingPage() {
   const t = useTranslations("landing");
   const locale = useLocale();
   const tPricing = useTranslations("pricing");
+  const previewPrice = planPriceForPeriod(PLANS.preview, "monthly");
   const testOnIphonePrice = planPriceForPeriod(PLANS.testOnIphone, "monthly");
   const launchPrice = planPriceForPeriod(PLANS.launch, "monthly");
 
@@ -213,7 +214,7 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <div className="flex flex-col gap-5 rounded-card border-[1.5px] border-line p-7 lg:p-9">
             <h3 className="text-xl font-bold">{tPricing("preview.name")}</h3>
-            <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em] lg:text-[48px]">$0</span>
+            <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em] lg:text-[48px]">${previewPrice}</span>
             <p className="text-base leading-relaxed text-slate">{t("pricingTeaser.previewTagline")}</p>
             <div className="flex flex-1 flex-col gap-3 text-base">
               <span>{t("pricingTeaser.previewFeature1")}</span>
