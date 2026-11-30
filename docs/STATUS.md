@@ -101,12 +101,19 @@ merges separately when ready.
 
 1. **repack** (current, see above)
 2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — [[2026-11-20-adhoc-icons-separate-png-js-splash]]
+   - Also pending for this stage: implement the base-shell native features list
+     ([[2026-11-30-shell-base-native-features-list]]) — Face ID lock + webcredentials
+     sign-in, Google/Apple/Facebook sign-in, scanner, camera/photos, geolocation, review
+     prompt, Quick Actions, analytics — toggled per-project via config, not gated behind a
+     pricing plan. Not touched yet; the feature list's own up-to-date implementation
+     status lives in `packages/config/src/plans.ts` (maintained on `design-web`, not
+     here). In-app purchases/ads are explicitly deferred past this stage.
 3. Ad Hoc distribution on the Mobilio Apple Developer account
    - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
      become token-based — a random token, only its sha256 stored in the DB, with an
      expiry and a revocation path — instead of today's bare build-id-keyed link. Not
      touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
-4. payment via Paddle
+4. payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
 5. push notifications (direct APNs)
 6. App Store publication, on the client's own Apple Developer account
 7. layout/markup to match the Vivid design (merge of `design-web`)
