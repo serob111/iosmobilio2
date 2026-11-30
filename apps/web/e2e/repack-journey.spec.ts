@@ -94,7 +94,7 @@ async function signInAndClaimProject(page: Page, locale: Locale, email: string, 
   await page.waitForURL('**/login**');
   await page.getByPlaceholder('you@example.com').fill(email);
   await page.getByRole('button', { name: t.login.sendLink }).click();
-  await expect(page.getByText(t.login.sent)).toBeVisible();
+  await expect(page.getByText(t.login.checkEmailTitle)).toBeVisible();
 
   const signInMail = await waitForMail(email, '/api/auth/magic-link/verify', sinceSignIn);
   await resetRateLimitBuckets();
