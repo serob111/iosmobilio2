@@ -9,18 +9,14 @@ import { extractZip } from '../src/extract.js';
 import { readInfoPlist } from '../src/info-plist.js';
 import { repack } from '../src/repack.js';
 import { buildFixtureBaseIpa } from './fixtures/fixture-base-ipa.js';
+import { hasRcodesign, REPACKER_RCODESIGN_PATH as rcodesignPath, REPACKER_RCODESIGN_SHA256 as rcodesignSha256 } from './require-rcodesign.js';
 
 const execFileAsync = promisify(execFile);
 
-// Same gate/convention as test/sign.integration.spec.ts — this is the one test in the
-// package that runs repack()'s real sign+verify steps (no vi.mock('../src/sign.js') at
-// all, unlike test/repack.spec.ts), so it needs the exact same real rcodesign binary.
-const rcodesignPath = process.env.REPACKER_RCODESIGN_PATH;
-const rcodesignSha256 = process.env.REPACKER_RCODESIGN_SHA256;
-const hasRcodesign = Boolean(rcodesignPath) && Boolean(rcodesignSha256);
-if (!hasRcodesign && process.env.REQUIRE_RCODESIGN === 'true') {
-  throw new Error('REQUIRE_RCODESIGN=true but REPACKER_RCODESIGN_PATH/REPACKER_RCODESIGN_SHA256 are not set');
-}
+// Same gate/convention as test/sign.integration.spec.ts (./require-rcodesign) — this is
+// the one test in the package that runs repack()'s real sign+verify steps (no
+// vi.mock('../src/sign.js') at all, unlike test/repack.spec.ts), so it needs the exact
+// same real rcodesign binary.
 
 async function makeSquarePng(size: number): Promise<Buffer> {
   return sharp({ create: { width: size, height: size, channels: 4, background: { r: 10, g: 20, b: 30, alpha: 0.5 } } })

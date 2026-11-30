@@ -8,26 +8,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { extractZip } from '../src/extract';
 import { signBundle, verifyBundle } from '../src/sign';
 import { buildFixtureBaseIpa } from './fixtures/fixture-base-ipa';
+import { hasRcodesign, REPACKER_RCODESIGN_PATH as rcodesignPath, REPACKER_RCODESIGN_SHA256 as rcodesignSha256 } from './require-rcodesign';
 
 const execFileAsync = promisify(execFile);
 
-// Only runs with a real rcodesign binary available — set REPACKER_RCODESIGN_PATH to
-// its path (and REPACKER_RCODESIGN_SHA256 to its sha256, matching production's own
-// pinned-binary check). Deliberately NOT named RCODESIGN_* — rcodesign itself reads
-// any RCODESIGN_<FIELD> env var as a signing-profile config override (confirmed: it
-// rejected a run with RCODESIGN_PATH set, "UnknownField(\"path\", [...])" — the real
-// binary feeding our own test env var back into its config parser), so this package's
-// own env vars for the same binary need a non-colliding prefix. Also needs `openssl`
-// on $PATH to build a throwaway self-signed p12 for the test — both are standard
-// tooling on any CI Linux image, just not guaranteed on a bare local dev machine.
-// REQUIRE_RCODESIGN=true turns a missing env var into a hard failure instead of a
-// silent skip, same convention as REQUIRE_LIVE_SERVICES elsewhere in this repo.
-const rcodesignPath = process.env.REPACKER_RCODESIGN_PATH;
-const rcodesignSha256 = process.env.REPACKER_RCODESIGN_SHA256;
-const hasRcodesign = Boolean(rcodesignPath) && Boolean(rcodesignSha256);
-if (!hasRcodesign && process.env.REQUIRE_RCODESIGN === 'true') {
-  throw new Error('REQUIRE_RCODESIGN=true but REPACKER_RCODESIGN_PATH/REPACKER_RCODESIGN_SHA256 are not set');
-}
+// Needs `openssl` on $PATH too, to build a throwaway self-signed p12 for the test —
+// standard tooling on any CI Linux image, just not guaranteed on a bare local dev
+// machine. The hasRcodesign gate itself (and its CI=true/REQUIRE_REAL_SIGNING=true
+// hard-fail behavior) lives in ./require-rcodesign, shared with
+// repack.integration.spec.ts and bench/repack.bench.ts.
 
 // Phase 6 closed the gap this used to describe (an unset REPACKER_FIXTURE_APP_DIR
 // meant this whole describe.skipIf block never ran anywhere): test/fixtures/
