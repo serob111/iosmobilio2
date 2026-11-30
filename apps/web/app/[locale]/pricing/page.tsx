@@ -157,7 +157,7 @@ export default function PricingPage() {
 
         <section className="mx-auto flex w-full max-w-[820px] flex-col gap-3">
           <h2 className="font-[family-name:var(--font-unbounded)] text-2xl font-bold tracking-[-0.02em]">{t("faq.title")}</h2>
-          {([1, 2, 3, 4] as const).map((n) => (
+          {([1, 2, 3, 4, 5, 6] as const).map((n) => (
             <details key={n} className="rounded-2xl bg-white p-5">
               <summary className="min-h-7 cursor-pointer text-base font-bold [&::-webkit-details-marker]:hidden">
                 {t(`faq.q${n}`)}

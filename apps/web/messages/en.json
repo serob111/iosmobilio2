@@ -403,7 +403,11 @@
       "q3": "Who owns the app?",
       "a3": "You do. It's published under your Apple Developer account, with your name as the seller.",
       "q4": "What happens if I cancel?",
-      "a4": "Your app stays on the App Store and keeps showing your website. You can't ship new versions or send push notifications until you subscribe again."
+      "a4": "Your app stays on the App Store and keeps showing your website. You can't ship new versions or send push notifications until you subscribe again.",
+      "q5": "Do I need to change my website for Face ID sign-in?",
+      "a5": "No code changes. You upload one small file that we generate, and we check that it's in place.",
+      "q6": "Can I switch between monthly and yearly?",
+      "a6": "Yes, any time. The change applies from your next billing date."
     }
   },
   "errors": {

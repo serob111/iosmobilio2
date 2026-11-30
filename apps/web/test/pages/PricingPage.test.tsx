@@ -91,6 +91,15 @@ describe("PricingPage", () => {
     expect(screen.getByText("$29 goes toward your first payment")).toBeVisible();
   });
 
+  it("includes the approved Face ID and billing-period questions", async () => {
+    vi.resetModules();
+    const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
+    render(<PricingPage />);
+
+    expect(screen.getByText("Do I need to change my website for Face ID sign-in?")).toBeVisible();
+    expect(screen.getByText("Can I switch between monthly and yearly?")).toBeVisible();
+  });
+
   it("hides the founding-customer banner by default", async () => {
     vi.resetModules();
     const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
