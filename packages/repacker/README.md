@@ -60,8 +60,8 @@ base build finishing CI should never go live without someone deciding to activat
 | Var | Used by | Notes |
 |---|---|---|
 | `RCODESIGN_PATH` / `RCODESIGN_SHA256` | apps/worker (production) | The pinned `rcodesign` (`apple-codesign`) binary path + its sha256, checked on *every* call (`sign.ts`'s `assertPinnedBinary`), not just at startup. |
-| `REPACKER_RCODESIGN_PATH` / `REPACKER_RCODESIGN_SHA256` | this package's own `*.integration.spec.ts` + `bench/repack.bench.ts` | Deliberately a different prefix than `RCODESIGN_*` above — the real `rcodesign` binary itself reads any `RCODESIGN_<FIELD>` env var as a signing-profile override and chokes on an unrelated one of the same shape being set. |
-| `REQUIRE_RCODESIGN=true` | same tests/bench | Turns a missing `REPACKER_RCODESIGN_*` pair into a hard failure instead of a silent skip — same convention as `REQUIRE_LIVE_SERVICES` elsewhere in this repo. |
+| `REPACKER_RCODESIGN_PATH` / `REPACKER_RCODESIGN_SHA256` | this package's own `*.integration.spec.ts` + `bench/repack.bench.ts` (and apps/worker's `repack-pipeline.*.test.ts`) | Deliberately a different prefix than `RCODESIGN_*` above — the real `rcodesign` binary itself reads any `RCODESIGN_<FIELD>` env var as a signing-profile override and chokes on an unrelated one of the same shape being set. Set automatically in CI by `.github/actions/install-rcodesign`. |
+| `REQUIRE_REAL_SIGNING=true` (or `CI=true`, set by every CI provider automatically) | same tests/bench | Turns a missing `REPACKER_RCODESIGN_*` pair into a hard failure instead of a silent skip — same convention as `REQUIRE_LIVE_SERVICES` elsewhere in this repo. `CI=true` alone is already enough; this exists for forcing the same behavior locally. |
 | `BENCH_REPACK_ITERATIONS` | `bench/repack.bench.ts` | How many real `repack()` runs to time before computing p50/p95. Defaults to 10. |
 | `REPACK_ENABLED`, `REPACK_CONCURRENCY`, `REPACK_CACHE_DIR`, `ASC_*`, `SIGNING_P12_*`, `ASC_DISTRIBUTION_CERT_ID`, `APPLE_TEAM_ID`, `PROVISIONING_PROFILE_KEY` | apps/worker (production) | Everything `processRepackJob`'s caller needs that isn't this package's own concern — see `apps/worker/.env.example`. |
 
@@ -77,11 +77,19 @@ real Apple-issued `.p12`, never generated at runtime).
 | `test/repack.spec.ts` | The full orchestrator, `signBundle`/`verifyBundle` mocked. | No. |
 | `test/sign.integration.spec.ts` | Real `rcodesign` subprocess (argv, pinned-sha check, password-file handling, exit-code mapping), including a real sign+verify against the fixture `.app` (see below). | **Yes** — `describe.skipIf`s otherwise. |
 | `test/repack.integration.spec.ts` | The one test that runs the *entire* pipeline with nothing mocked, including real sign+verify — Фаза 6's "real end-to-end repack integration test." | **Yes** — `describe.skipIf`s otherwise. |
-| `bench/repack.bench.ts` (`npm run bench:repack`) | Real `repack()` timed over several runs; asserts p95 under the ADR's <2-minute target. | **Yes** — soft-skips (prints a message, exits 0) otherwise. |
+| `bench/repack.bench.ts` (`npm run bench:repack`) | Real `repack()` timed over several runs; asserts p95 ≤60s ("worker's own work" budget). | **Yes** — soft-skips (prints a message, exits 0) otherwise, or hard-fails under `CI=true`/`REQUIRE_REAL_SIGNING=true`. |
+| `apps/worker/test/repack-pipeline.integration.test.ts` | The genuinely full path: a real spawned apps/api process → `RepackRunner` → real BullMQ → a real worker → real `repack()`+`rcodesign` → real S3 → `done` → `manifest.plist`/`install.ipa` (Apple mocked). | **Yes**. |
+| `apps/worker/test/repack-pipeline.bench.test.ts` | Same real path, 10x, asserting p95 ≤120s (creation-to-`done` budget, includes queue/HTTP overhead `bench:repack` deliberately excludes). | **Yes**. |
 
 `test/fixtures/fixture-base-ipa.ts` builds the one synthetic "base.ipa" every test/bench
 above uses — a real zip with a real `Info.plist`, a `mobilio/config.json` + `splash.png`,
-and a 4-byte Mach-O magic-number stub standing in for a real executable.
+and `test/fixtures/minimal-macho-executable`: a genuinely valid, signable Mach-O
+executable (Go cross-compiled to darwin/amd64, no macOS SDK needed — see that file's own
+`.README.md` for the exact reproducible build+verify steps). Confirmed by actually
+running real `rcodesign sign`/`verify` against it: `no problems detected!` — a 4-byte
+Mach-O magic-number stub was tried first and real rcodesign rejected it outright
+("Malformed entity: bytes size is smaller than a Mach-o header"), closing a gap this
+file used to flag as unverified.
 
 ### Running the real-signing tests/bench locally
 
@@ -92,23 +100,15 @@ npm run test --workspace=@mobilio/repacker       # now also runs the two *.integ
 npm run bench:repack                              # from the repo root, or --workspace=@mobilio/repacker
 ```
 
+CI runs all of this for real too — `.github/actions/install-rcodesign` (used by
+`ci.yml`'s `build` and `bench-repack` jobs) downloads the pinned `apple-codesign`
+release, verifies it three ways, and exports these same env vars automatically. Real
+numbers from a real CI run: `bench:repack` p95 227ms (budget ≤60s);
+`apps/worker/test/repack-pipeline.bench.test.ts`'s creation-to-`done` p95 547ms (budget
+≤120s) — see `docs/STATUS.md`'s repack section for the linked run.
+
 ## Limitations
 
-- **Neither this sandbox nor CI currently has `rcodesign` installed.** `.github/workflows/ci.yml`
-  never sets `REPACKER_RCODESIGN_*`, so `sign.integration.spec.ts`, `repack.integration.spec.ts`,
-  and `bench:repack` all silently skip there today — the same gap `sign.integration.spec.ts`
-  already had before Фаза 6. Wiring a pinned `rcodesign` binary into CI (download URL +
-  checksum) is deliberately **not** done as part of this work: that pin can't be verified
-  from an environment that doesn't have the binary either, and a wrong one would silently
-  break CI rather than silently skip it. Tracked here instead of guessed at.
-- **The fixture's executable is a 4-byte Mach-O magic stub, not a real linked binary.**
-  Every non-signing pipeline step treats it as an opaque file and doesn't care; whether
-  `rcodesign sign` + `verify` genuinely accept it as a real signature target has not been
-  confirmed in this sandbox (no `rcodesign` available to check). A comment in `sign.ts`
-  (on the `--timestamp-url none` flag) indicates a real base `.ipa` fixture *has* been
-  signed successfully against this same shape of stub before, which is reassuring but not
-  a substitute for actually running `repack.integration.spec.ts` for real somewhere that
-  has the binary.
 - **No real Apple Developer account yet** (see `docs/STATUS.md`'s open questions) — every
   signing credential in this package's own tests/bench is a locally-generated self-signed
   cert, never a real Apple-issued one. `ensureBundleId`/`ensureAdHocProfile` (the actual

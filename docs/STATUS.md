@@ -66,30 +66,54 @@ pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign w
   renders as a generic "Processing…" (`6262c73`).
 - **Фаза 6 (repack)**: a shared fixture `base.ipa` generator for tests/CI
   (`test/fixtures/fixture-base-ipa.ts`); a real, non-mocked end-to-end `repack()`
-  integration test (`test/repack.integration.spec.ts`) exercising a genuine `rcodesign`
-  sign+verify subprocess call, gated the same way the pre-existing
-  `sign.integration.spec.ts` already was (and whose own dead "real extracted .app
-  fixture" block is now actually wired up to run); `npm run bench:repack` asserting p95
-  repack duration against the <2-minute target from
-  [[2026-11-21-repack-not-full-build-for-adhoc]]; a new `POST /builds/:id/progress`
-  runner callback (the HTTP-callback equivalent of the worker's own direct-DB
-  `step_timings` writes) plus a Playwright E2E test for the full "Test on iPhone" flow
-  (queued → building, with real incremental grouped step_timings and no leaked internal
-  step names → done → a real hit against the public `install.ipa` endpoint); and a
-  `packages/repacker/README.md` covering the architecture, the
-  `build-shell-base.yml`/`activate-shell-release.yml` release process, every env var, and
-  an explicit Limitations section (`e17cec9`, `c9869ab`).
+  integration test (`test/repack.integration.spec.ts`); `npm run bench:repack`; a new
+  `POST /builds/:id/progress` runner callback; a Playwright E2E test for the full "Test
+  on iPhone" flow; and `packages/repacker/README.md` (`e17cec9`, `c9869ab`).
+- **rcodesign actually installed and run for real now — CI included, not just this
+  sandbox** (`e01fe58`, `d616dab`, `ef6db1e`, `1c655d8`). The real binary (apple-codesign
+  0.29.0, `x86_64-unknown-linux-musl`, verified three ways — against its own pin, the
+  release's published `SHA256SUMS`, and the actually-downloaded bytes —
+  `.github/actions/install-rcodesign`) immediately rejected Фаза 6's original fixture
+  executable (a 4-byte Mach-O magic stub) with a real parsing error — confirmed, not
+  hypothetical. Replaced with a genuinely valid Mach-O (`test/fixtures/minimal-macho-executable`,
+  Go cross-compiled to darwin/amd64, no macOS SDK needed): real `rcodesign sign` +
+  `verify` now return "no problems detected!" A new real end-to-end pipeline test
+  (`apps/worker/test/repack-pipeline.integration.test.ts`) proves the actual production
+  path — POST build → `RepackRunner` → real BullMQ queue → a real worker → real
+  `repack()`+`rcodesign` → real S3 upload → `done` → `manifest.plist` (correct bundle
+  id/version) → `install.ipa` serving the exact stored bytes — Apple mocked (no real
+  account yet), nothing else. `ci.yml`'s `build` job installs rcodesign so this runs for
+  real on every push, not just locally; a new `bench-repack` job asserts both Фаза 6
+  performance budgets against the real pipeline:
+  - `bench:repack` (repack()'s own work): **p95 227ms** vs. a ≤60s budget.
+  - `repack-pipeline.bench.test.ts` (creation → `done`, full HTTP+queue path): **p95
+    547ms** vs. a ≤120s budget.
+
+  Both ~100-260x under budget, on a real run, in real CI:
+  [run 46481753328](https://github.com/serob111/iosmobilio2/actions/runs/46481753328) —
+  `build` ✅, `bench-repack` ✅. Confirmed again on the very next (docs-only) push:
+  [run 46483018806](https://github.com/serob111/iosmobilio2/actions/runs/46483018806).
+- `drafts_cleanup`/`preview_links_cleanup` (the other two migrator-cleanup policies the
+  `builds_watchdog` audit flagged as also broader than their function needed) narrowed
+  to SELECT+DELETE the same way; the one test that relied on the removed INSERT grant
+  now creates its already-expired fixture via a real ~200ms TTL instead of a privilege
+  bypass. `apps/worker` full suite: 20/20 clean runs after (`bf9f2b0`).
+- `POST /builds/:id/progress` auth boundary proved explicitly: no token → 404 (not
+  401 — same guard as `/start`/`/ipa`/`/fail`, deliberately uniform, see
+  `build-runner.guard.ts`), session-cookie-only → 404, malformed `stepTimings` → 400.
+  Also proved, by running it, that the `:id` in the URL isn't independently checked
+  against the token-resolved build for ANY runner callback — identity is 100%
+  token-derived (`6ee2ccb`).
 - Noted, not yet implemented: the Ad Hoc install link needs to become token-based
   (random token, sha256 stored, expiry + revocation) instead of today's bare
-  build-id-keyed link — tracked under item 3 of the plan below (`6fd5cd7`).
+  build-id-keyed link — tracked under item 6 of the plan below (`6fd5cd7`).
 
 **Next**: the one remaining repack-stage item is device-level verification — confirm a
 repacked `.ipa` actually installs and launches on a real iPhone via the manifest/install
 endpoints. Blocked on hardware + a real Apple Developer account (see Open questions
-below); not reachable from this sandbox or current CI (`rcodesign` itself isn't installed
-in either yet — Фаза 6's real-signing test and `bench:repack` currently skip everywhere
-except a machine with it configured locally). Everything else sandbox-reachable for this
-stage is done.
+below) — this is the only thing left that genuinely can't be done from a sandbox or CI;
+everything else (including real signing and the real BullMQ/API/S3 pipeline) is now
+verified for real, not mocked or assumed.
 
 ## Parallel branch: design-web
 
@@ -141,8 +165,3 @@ rather than last as in the original, undated plan.
   [Public Suffix List](https://publicsuffix.org/submit/) submission before public launch).
 - GitHub repository secrets still needed for a real (non-test) deploy: `API_PUBLIC_URL`,
   `SHELL_RELEASE_SECRET`.
-- `rcodesign` isn't installed anywhere yet (this sandbox or CI) — `packages/repacker`'s two
-  `*.integration.spec.ts` real-signing tests and `bench:repack` all skip until
-  `REPACKER_RCODESIGN_PATH`/`REPACKER_RCODESIGN_SHA256` point at a real binary somewhere.
-  Deliberately not wired into CI by guessing a pinned download URL/sha256 — see
-  `packages/repacker/README.md`'s Limitations section.
