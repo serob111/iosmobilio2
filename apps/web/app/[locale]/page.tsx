@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { Footer } from "@/components/ui/Footer";
 import { SiteUrlForm } from "@/components/landing/SiteUrlForm";
 import { HeroPhonesDesktop, HeroPhonesMobile } from "@/components/landing/HeroPhones";
+import { NativeFeaturesSection } from "@/components/landing/NativeFeaturesSection";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { PLANS, planPriceForPeriod, APPLE_DEVELOPER_PROGRAM_PRICE_USD } from "@mobilio/config";
 
@@ -83,7 +84,7 @@ export default function LandingPage() {
   const tPricing = useTranslations("pricing");
   const previewPrice = planPriceForPeriod(PLANS.preview, "monthly");
   const testOnIphonePrice = planPriceForPeriod(PLANS.testOnIphone, "monthly");
-  const launchPrice = planPriceForPeriod(PLANS.launch, "monthly");
+  const starterPrice = planPriceForPeriod(PLANS.launch, "monthly");
 
   return (
     <div className="flex flex-1 flex-col bg-white text-ink">
@@ -167,6 +168,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <NativeFeaturesSection />
 
       {/* For online stores */}
       <section id="stores" className="bg-ink text-white">
@@ -252,7 +255,7 @@ export default function LandingPage() {
             <h3 className="text-xl font-bold">{tPricing("launch.name")}</h3>
             <div className="flex items-baseline gap-2">
               <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em] lg:text-[48px]">
-                ${launchPrice}
+                ${starterPrice}
               </span>
               <span className="text-slate">{t("pricingTeaser.launchUnit")}</span>
             </div>

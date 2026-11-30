@@ -131,6 +131,53 @@
       "terms": "Terms",
       "contact": "Contact",
       "copyright": "© {year} Mobilio"
+    },
+    "nativeFeatures": {
+      "title": "Native features. One switch each.",
+      "subtitle": "No code, no SDKs. Turn a feature on in the editor and see it in your preview right away.",
+      "soon": "Soon",
+      "items": {
+        "faceId": {
+          "name": "Face ID",
+          "description": "Lock the app or sign in with a glance."
+        },
+        "socialSignIn": {
+          "name": "Sign in with Google and Apple",
+          "description": "Social sign-in that works inside your app."
+        },
+        "pushNotifications": {
+          "name": "Push notifications",
+          "description": "Campaigns, automations and abandoned-cart reminders."
+        },
+        "scanner": {
+          "name": "Scanner",
+          "description": "QR codes and barcodes, straight to the right page."
+        },
+        "cameraPhotos": {
+          "name": "Camera and photos",
+          "description": "Uploads from the camera and photo library."
+        },
+        "location": {
+          "name": "Location",
+          "description": "For maps, delivery and nearby stores."
+        },
+        "ratingPrompt": {
+          "name": "Rating prompt",
+          "description": "Ask for App Store reviews at the right moment."
+        },
+        "analytics": {
+          "name": "Analytics",
+          "description": "Installs, opens and top pages in your dashboard."
+        },
+        "inAppPurchases": {
+          "name": "In-app purchases",
+          "description": ""
+        },
+        "ads": {
+          "name": "Ads",
+          "description": ""
+        }
+      }
     }
   },
   "editor": {
