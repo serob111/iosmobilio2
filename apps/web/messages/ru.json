@@ -171,11 +171,11 @@
         },
         "inAppPurchases": {
           "name": "Встроенные покупки",
-          "description": ""
+          "description": "Продажа цифровых товаров через App Store."
         },
         "ads": {
           "name": "Реклама",
-          "description": ""
+          "description": "Доход от баннеров AdMob в приложении."
         }
       }
     }

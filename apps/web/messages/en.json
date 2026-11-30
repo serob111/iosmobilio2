@@ -171,11 +171,11 @@
         },
         "inAppPurchases": {
           "name": "In-app purchases",
-          "description": ""
+          "description": "Sell digital goods through the App Store."
         },
         "ads": {
           "name": "Ads",
-          "description": ""
+          "description": "Earn from AdMob banners in your app."
         }
       }
     }

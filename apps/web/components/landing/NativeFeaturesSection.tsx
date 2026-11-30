@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { NATIVE_FEATURES, type NativeFeatureId } from "@mobilio/config";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
 const ICON_PATHS: Record<NativeFeatureId, string[]> = {
   faceId: ["M7 3H5a2 2 0 0 0-2 2v2", "M17 3h2a2 2 0 0 1 2 2v2", "M7 21H5a2 2 0 0 1-2-2v-2", "M17 21h2a2 2 0 0 0 2-2v-2", "M8 12s1.5-2 4-2 4 2 4 2-1.5 2-4 2-4-2-4-2Z"],
-  socialSignIn: ["M8 12h8", "M12 8v8", "M5 5a3 3 0 1 0 0 .01", "M19 19a3 3 0 1 0 0-.01"],
+  socialSignIn: ["M10 17l5-5-5-5", "M15 12H3", "M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"],
   pushNotifications: ["M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9", "M10 21h4"],
   scanner: ["M4 7V4h3", "M17 4h3v3", "M20 17v3h-3", "M7 20H4v-3", "M7 12h10"],
   cameraPhotos: ["M4 7h3l2-3h6l2 3h3v12H4Z", "M12 11a3 3 0 1 0 0 .01"],
@@ -41,7 +42,7 @@ export function NativeFeaturesSection() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-[17px] font-bold leading-tight">{t(`items.${feature.id}.name`)}</h3>
-                  {feature.status === "soon" ? <span className="rounded-pill bg-ink px-2.5 py-1 text-[11px] font-bold text-lime">{t("soon")}</span> : null}
+                  {feature.status === "soon" ? <StatusBadge status="draft">{t("soon")}</StatusBadge> : null}
                 </div>
                 {t(`items.${feature.id}.description`) ? <p className="text-sm leading-relaxed text-slate">{t(`items.${feature.id}.description`)}</p> : null}
               </div>

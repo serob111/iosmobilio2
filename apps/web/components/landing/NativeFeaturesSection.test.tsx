@@ -15,9 +15,15 @@ describe("NativeFeaturesSection", () => {
 
     expect(screen.getByRole("heading", { name: "Native features. One switch each." })).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(10);
-    expect(screen.getAllByText("Soon")).toHaveLength(2);
+    const soonBadges = screen.getAllByText("Soon");
+    expect(soonBadges).toHaveLength(2);
+    for (const badge of soonBadges) {
+      expect(badge).toHaveClass("bg-neutral-bg", "text-slate");
+    }
     expect(screen.getByText("Campaigns, automations and abandoned-cart reminders.")).toBeVisible();
     expect(screen.getByRole("heading", { name: "In-app purchases" })).toBeVisible();
+    expect(screen.getByText("Sell digital goods through the App Store.")).toBeVisible();
+    expect(screen.getByText("Earn from AdMob banners in your app.")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Ads" })).toBeVisible();
   });
 });

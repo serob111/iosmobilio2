@@ -59,6 +59,10 @@ three requested routing cases is present but remains unrun pending the owner's s
   from the same catalog (`7881f21`). Its Preview, Test on iPhone and Starter teaser
   prices also come from the catalog.
 - Pricing includes the approved Face ID and billing-period questions (`204044b`).
+- Final pricing review makes localized CTAs grow when copy wraps, balances the hero
+  heading, and formats amounts with `Intl.NumberFormat` (`045c90d`).
+- Native-feature Soon labels now share the neutral UI-kit `StatusBadge`; the social
+  sign-in icon and the approved In-app purchases/Ads descriptions are in place.
 
 Production-build evidence is stored in `docs/design/implemented` as
 `pricing-{monthly,yearly}-{1440-en,1440-ru,390-en}.png` and
@@ -79,9 +83,10 @@ Recorded on 2026-11-30 for `apps/web` only, as requested:
 
 - typecheck: passed;
 - lint: passed with no warnings;
-- Vitest: 37 files, 169 tests passed;
+- Vitest: 37 files, 171 tests passed;
 - production `next build`: passed; screenshots were captured from `next start` on the
-  isolated web port 3200.
+  isolated web port 3200. All five pricing CTAs were checked without overflow in
+  en/ru, monthly/yearly, at 1440px and 390px.
 
 Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
 wait for the owner's explicit signal.
