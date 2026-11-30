@@ -18,3 +18,6 @@ together.
 - [[2026-11-22-payment-paddle-merchant-of-record]] — payment via Paddle as Merchant of Record.
 - [[2026-11-22-native-features-three-tiers-faceid]] — native features without code, three tiers; Face ID via webcredentials + iCloud Keychain.
 - [[2026-11-22-pricing-below-median-proposed]] — pricing slightly below median (proposed, not approved).
+- [[2026-11-30-pricing-approved]] — pricing approved: monthly+annual tiers, Test on iPhone credited, turnkey publish fee. Supersedes the proposal above.
+- [[2026-11-30-shell-base-native-features-list]] — base-shell native features list (Face ID, social sign-in, scanner, camera, geolocation, review prompt, quick actions, analytics); purchases/ads deferred.
+- [[2026-11-30-preview-right-after-shell-and-prod]] — Mobilio Preview moves up right after shell + prod infra, to dogfood App Store review before any client's app.

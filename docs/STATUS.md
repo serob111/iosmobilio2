@@ -27,7 +27,7 @@ Goal: replace the ~10-minute GitHub Actions macOS build-from-source with repacki
 pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign with
 `rcodesign`, re-zip, target under 2 minutes, runnable on an ordinary Linux box.
 
-**Done** (through `933a185`, 2026-11-26 — HEAD of `stage-3`):
+**Done** (through `c9869ab`, 2026-11-29 — HEAD of `stage-3`):
 - `packages/repacker`: streaming zip extract/create + checksum, Info.plist patching, client
   icon/splash generation (`sharp`), config/splash bundle + entitlements/profile writing,
   `rcodesign` sign+verify, full `repack()` orchestrator (`d6e2822`..`466658f`).
@@ -45,16 +45,75 @@ pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign w
 - `apps/web`: closed a real MSW `onUnhandledRequest`-bypass gap in apps/web's own test
   suite, same catch-all-handler fix already shipped for apps/api (`91288fa`). Live build
   progress in `BuildsBlock` — `step_timings` surfaced as a per-step checklist with
-  durations, humanized from the repack job's own step names, plus the actual
-  `itms-services://` "Install on iPhone" link (merely linking the raw `.ipa` triggers no
-  install prompt on-device) and a corrected Ad Hoc disclaimer (`933a185`).
+  durations, plus the actual `itms-services://` "Install on iPhone" link (merely linking
+  the raw `.ipa` triggers no install prompt on-device) and a corrected Ad Hoc disclaimer
+  (`933a185`).
+- **Fixed a real cross-org data-isolation bug found via the intermittent "Build \<id\> not
+  found" CI flake**: `builds_watchdog` (migration 0012) was `FOR ALL TO mobilio_migrator`
+  with no `org_id` condition — `fail_stuck_builds()` only ever needed SELECT+UPDATE, but
+  the extra DELETE grant let an unscoped `delete(builds)` cleanup in one test file's own
+  org context reach a *different* org's concurrently-running queued/building row, since
+  Postgres ORs permissive policies for the same role together. New migration 0030 narrows
+  it to `builds_watchdog_select`/`builds_watchdog_update` only; every migrator cleanup
+  delete this audit found relying on the gap (across `packages/db`/`apps/worker`
+  integration tests) now scopes explicitly by `org_id`/tracked id instead of a bare
+  `delete(table)`. `apps/worker`'s full suite: 20/20 clean runs after the fix (`f022748`).
+- `BuildsBlock`'s per-step progress checklist no longer renders raw internal step names
+  (`humanizeStepName`'s mechanical "Ensure Ad Hoc Profile" etc.) — replaced with a fixed
+  map of the ~20 known repack steps into 6 visible, translated (en/ru) stages (preparing,
+  registering the app with Apple, profile for your iPhones, building, signing, uploading),
+  several technical steps collapsing into one summed entry; an unrecognized future step
+  renders as a generic "Processing…" (`6262c73`).
+- **Фаза 6 (repack)**: a shared fixture `base.ipa` generator for tests/CI
+  (`test/fixtures/fixture-base-ipa.ts`); a real, non-mocked end-to-end `repack()`
+  integration test (`test/repack.integration.spec.ts`); `npm run bench:repack`; a new
+  `POST /builds/:id/progress` runner callback; a Playwright E2E test for the full "Test
+  on iPhone" flow; and `packages/repacker/README.md` (`e17cec9`, `c9869ab`).
+- **rcodesign actually installed and run for real now — CI included, not just this
+  sandbox** (`e01fe58`, `d616dab`, `ef6db1e`, `1c655d8`). The real binary (apple-codesign
+  0.29.0, `x86_64-unknown-linux-musl`, verified three ways — against its own pin, the
+  release's published `SHA256SUMS`, and the actually-downloaded bytes —
+  `.github/actions/install-rcodesign`) immediately rejected Фаза 6's original fixture
+  executable (a 4-byte Mach-O magic stub) with a real parsing error — confirmed, not
+  hypothetical. Replaced with a genuinely valid Mach-O (`test/fixtures/minimal-macho-executable`,
+  Go cross-compiled to darwin/amd64, no macOS SDK needed): real `rcodesign sign` +
+  `verify` now return "no problems detected!" A new real end-to-end pipeline test
+  (`apps/worker/test/repack-pipeline.integration.test.ts`) proves the actual production
+  path — POST build → `RepackRunner` → real BullMQ queue → a real worker → real
+  `repack()`+`rcodesign` → real S3 upload → `done` → `manifest.plist` (correct bundle
+  id/version) → `install.ipa` serving the exact stored bytes — Apple mocked (no real
+  account yet), nothing else. `ci.yml`'s `build` job installs rcodesign so this runs for
+  real on every push, not just locally; a new `bench-repack` job asserts both Фаза 6
+  performance budgets against the real pipeline:
+  - `bench:repack` (repack()'s own work): **p95 227ms** vs. a ≤60s budget.
+  - `repack-pipeline.bench.test.ts` (creation → `done`, full HTTP+queue path): **p95
+    547ms** vs. a ≤120s budget.
 
-**Next** (Фаза 6 of repack, not yet started): fixture base `.ipa` for tests/CI, a real
-end-to-end repack integration test, `npm run bench:repack` with p50/p95 assertions against
-the <2-minute target, a Playwright E2E test for the full "Test on iPhone" flow, and a
-README covering the repack architecture/release process/env vars/limitations. After that:
-verify a repacked `.ipa` actually installs and launches on a real iPhone via the
-manifest/install endpoints (device testing — can't be done from this sandbox).
+  Both ~100-260x under budget, on a real run, in real CI:
+  [run 46481753328](https://github.com/serob111/iosmobilio2/actions/runs/46481753328) —
+  `build` ✅, `bench-repack` ✅. Confirmed again on the very next (docs-only) push:
+  [run 46483018806](https://github.com/serob111/iosmobilio2/actions/runs/46483018806).
+- `drafts_cleanup`/`preview_links_cleanup` (the other two migrator-cleanup policies the
+  `builds_watchdog` audit flagged as also broader than their function needed) narrowed
+  to SELECT+DELETE the same way; the one test that relied on the removed INSERT grant
+  now creates its already-expired fixture via a real ~200ms TTL instead of a privilege
+  bypass. `apps/worker` full suite: 20/20 clean runs after (`bf9f2b0`).
+- `POST /builds/:id/progress` auth boundary proved explicitly: no token → 404 (not
+  401 — same guard as `/start`/`/ipa`/`/fail`, deliberately uniform, see
+  `build-runner.guard.ts`), session-cookie-only → 404, malformed `stepTimings` → 400.
+  Also proved, by running it, that the `:id` in the URL isn't independently checked
+  against the token-resolved build for ANY runner callback — identity is 100%
+  token-derived (`6ee2ccb`).
+- Noted, not yet implemented: the Ad Hoc install link needs to become token-based
+  (random token, sha256 stored, expiry + revocation) instead of today's bare
+  build-id-keyed link — tracked under item 6 of the plan below (`6fd5cd7`).
+
+**Next**: the one remaining repack-stage item is device-level verification — confirm a
+repacked `.ipa` actually installs and launches on a real iPhone via the manifest/install
+endpoints. Blocked on hardware + a real Apple Developer account (see Open questions
+below) — this is the only thing left that genuinely can't be done from a sandbox or CI;
+everything else (including real signing and the real BullMQ/API/S3 pipeline) is now
+verified for real, not mocked or assumed.
 
 ## Parallel branch: design-web
 
@@ -64,16 +123,37 @@ merges separately when ready.
 
 ## Plan, in order
 
+Dated per the schedule set 2026-11-30 — see [[2026-11-30-preview-right-after-shell-and-prod]]
+for why Mobilio Preview moved up to right after shell polish + production infra (dogfooding
+Apple's review process on Mobilio's own submission before any client's app goes through it),
+rather than last as in the original, undated plan.
+
 1. **repack** (current, see above)
-2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — [[2026-11-20-adhoc-icons-separate-png-js-splash]]
-3. Ad Hoc distribution on the Mobilio Apple Developer account
-4. payment via Paddle
-5. push notifications (direct APNs)
-6. App Store publication, on the client's own Apple Developer account
-7. layout/markup to match the Vivid design (merge of `design-web`)
-8. production infrastructure (Hetzner VPS, domains, TLS)
-9. beta
-10. Mobilio Preview
+2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — **~Dec 4–18** —
+   [[2026-11-20-adhoc-icons-separate-png-js-splash]]
+   - Also pending for this stage: implement the base-shell native features list
+     ([[2026-11-30-shell-base-native-features-list]]) — Face ID lock + webcredentials
+     sign-in, Google/Apple/Facebook sign-in, scanner, camera/photos, geolocation, review
+     prompt, Quick Actions, analytics — toggled per-project via config, not gated behind a
+     pricing plan. Not touched yet; the feature list's own up-to-date implementation
+     status lives in `packages/config/src/plans.ts` (maintained on `design-web`, not
+     here). In-app purchases/ads are explicitly deferred past this stage.
+3. production infrastructure (Hetzner VPS, domains, TLS) — **~Dec 19–26**
+4. Mobilio Preview — build the app — **~Dec 27 – Jan 9** — [[2026-11-30-preview-right-after-shell-and-prod]]
+5. submit Mobilio Preview to the App Store, on Mobilio's own Apple Developer account —
+   **~Jan 10** — [[2026-11-22-adhoc-mobilio-account-appstore-client-account]]
+6. while Apple reviews that submission (**~Jan 10–30**), in parallel:
+   - Ad Hoc distribution on the Mobilio Apple Developer account
+     - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
+       become token-based — a random token, only its sha256 stored in the DB, with an
+       expiry and a revocation path — instead of today's bare build-id-keyed link. Not
+       touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
+   - payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
+7. **launch — ~Feb 2–6**
+8. push notifications (direct APNs) and App Store publication for clients, on each
+   client's own Apple Developer account — **Feb–March**
+9. layout/markup to match the Vivid design (merge of `design-web`) — not yet dated
+10. beta — not yet dated
 
 ## Open questions / blocked on the owner
 

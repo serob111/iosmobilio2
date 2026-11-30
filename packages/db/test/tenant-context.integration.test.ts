@@ -42,13 +42,14 @@ describe.skipIf(!hasLiveDb)('runInTenantContext (live Postgres, RLS)', () => {
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgAId));
     });
     await runInTenantContext(migrator.db, { orgId: orgBId, userId }, async () => {
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgBId));
     });
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgAId));
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgBId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });
@@ -117,7 +118,7 @@ describe.skipIf(!hasLiveDb)('runInTenantContext (live Postgres, RLS)', () => {
     expect(notFound).toHaveLength(0);
 
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(invitations);
+      await getTenantDb().delete(invitations).where(eq(invitations.orgId, orgAId));
     });
   });
 

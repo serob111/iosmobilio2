@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { Public } from '../auth/public.decorator.js';
 import { BuildRunnerGuard } from './build-runner.guard.js';
 import { BuildsService } from './builds.service.js';
-import { requireNumber, requireString } from './validation.js';
+import { requireNumber, requireStepTimings, requireString } from './validation.js';
 import './build.types.js';
 
 /**
@@ -62,6 +62,16 @@ export class BuildRunnerController {
     const record = body as Record<string, unknown> | null;
     const error = requireString(record?.error, 'error');
     await this.buildsService.failBuild(request.buildTokenHash!, error);
+    return { ok: true };
+  }
+
+  @Post(':id/progress')
+  @Public()
+  @UseGuards(BuildRunnerGuard)
+  async progress(@Req() request: Request, @Body() body: unknown) {
+    const record = body as Record<string, unknown> | null;
+    const stepTimings = requireStepTimings(record?.stepTimings, 'stepTimings');
+    await this.buildsService.reportProgress(request.buildTokenHash!, stepTimings);
     return { ok: true };
   }
 }

@@ -313,7 +313,16 @@
     "installOnIphone": "Install on iPhone",
     "downloadIpa": "Download .ipa",
     "disclaimer": "This build only installs on a device registered with our Apple Developer account (Ad Hoc — limited to 100 devices per year on our account).",
-    "error": "Build error"
+    "error": "Build error",
+    "steps": {
+      "preparing": "Preparing the base app",
+      "registeringApp": "Registering your app with Apple",
+      "profile": "Creating a profile for your iPhones",
+      "building": "Building your app",
+      "signing": "Signing",
+      "uploading": "Uploading",
+      "processing": "Processing…"
+    }
   },
   "pricing": {
     "title": "Pay when your app is real",

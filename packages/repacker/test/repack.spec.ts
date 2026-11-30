@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createZip } from '../src/archive';
 import { sha256File } from '../src/checksum';
 import { RepackError } from '../src/errors';
-import { writeInfoPlist } from '../src/info-plist';
+import { buildFixtureBaseIpa } from './fixtures/fixture-base-ipa';
 
 const mockSignBundle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockVerifyBundle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -33,29 +33,6 @@ const VALID_CONFIG = {
   trial: true,
 };
 
-async function buildBaseIpa(root: string): Promise<{ baseIpaPath: string; baseSha256: string }> {
-  const sourceDir = join(root, 'base-source');
-  const appDir = join(sourceDir, 'Payload', 'Base.app');
-  const mobilioDir = join(appDir, 'mobilio');
-  mkdirSync(mobilioDir, { recursive: true });
-
-  await writeInfoPlist(join(appDir, 'Info.plist'), {
-    CFBundleExecutable: 'Base',
-    CFBundleIdentifier: 'am.mobilio.shell.base',
-    CFBundleDisplayName: 'Mobilio',
-    CFBundleShortVersionString: '1.0.0',
-    CFBundleVersion: '1',
-  });
-  writeFileSync(join(appDir, 'Base'), Buffer.from([0xcf, 0xfa, 0xed, 0xfe]));
-  writeFileSync(join(mobilioDir, 'config.json'), JSON.stringify({ demo: true }));
-  writeFileSync(join(mobilioDir, 'splash.png'), 'demo splash placeholder');
-
-  const baseIpaPath = join(root, 'base.ipa');
-  await createZip(sourceDir, baseIpaPath);
-  const baseSha256 = await sha256File(baseIpaPath);
-  return { baseIpaPath, baseSha256 };
-}
-
 describe('repack', () => {
   let root: string;
   let workDir: string;
@@ -67,7 +44,7 @@ describe('repack', () => {
     root = mkdtempSync(join(tmpdir(), 'repacker-orchestrator-'));
     workDir = join(root, 'work');
     outputIpaPath = join(root, 'out.ipa');
-    ({ baseIpaPath, baseSha256 } = await buildBaseIpa(root));
+    ({ baseIpaPath, baseSha256 } = await buildFixtureBaseIpa(root));
     mockSignBundle.mockClear().mockResolvedValue(undefined);
     mockVerifyBundle.mockClear().mockResolvedValue(undefined);
   });
@@ -154,7 +131,7 @@ describe('repack', () => {
     const { extractZip } = await import('../src/extract');
     await extractZip(outputIpaPath, extractDir);
     const splashContent = readFileSync(join(extractDir, 'Payload', 'Base.app', 'mobilio', 'splash.png'), 'utf8');
-    expect(splashContent).toBe('demo splash placeholder');
+    expect(splashContent).toBe('fixture splash placeholder');
   });
 
   it('replaces splash.png when splashPng is provided', async () => {

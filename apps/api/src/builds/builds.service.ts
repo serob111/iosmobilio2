@@ -262,6 +262,31 @@ export class BuildsService {
     return { status: updated.status };
   }
 
+  /**
+   * POST /builds/:id/progress — lets an HTTP-authenticated runner (the GitHub Actions
+   * one today, or a test driving the FakeRunner the way journey.spec.ts/
+   * repack-journey.spec.ts do) report step_timings incrementally, the same way
+   * RepackRunner's own in-process worker (apps/worker's processRepackJob) already does
+   * via direct DB access — this is the HTTP-callback equivalent for a runner that
+   * doesn't share a database connection with apps/api. Idempotent and not
+   * status-gated beyond RUNNING_STATUSES: a late/duplicate progress report for a build
+   * that's already finished is harmless to ignore, not worth a 409 for.
+   */
+  async reportProgress(tokenHash: string, stepTimings: Array<{ step: string; durationMs: number }>): Promise<void> {
+    const found = await runInBuildContext(this.dbService.db, tokenHash, async (build) => {
+      if (RUNNING_STATUSES.includes(build.status as (typeof RUNNING_STATUSES)[number])) {
+        await getTenantDb().update(schema.builds).set({ stepTimings }).where(eq(schema.builds.id, build.id));
+      }
+      // A late/duplicate report for a build that's already done/failed is a harmless
+      // no-op, not an error — same "best-effort progress" philosophy as apps/worker's
+      // own reportProgress (repack-job.ts), which swallows write failures entirely.
+      return true;
+    });
+    if (!found) {
+      throw new NotFoundException({ code: 'BUILD_NOT_FOUND', message: 'Build not found' });
+    }
+  }
+
   /** GET /builds/:id/config */
   async getBuildConfig(tokenHash: string): Promise<{ config: ProjectConfig; templateVersion: string | null }> {
     const result = await runInBuildContext(this.dbService.db, tokenHash, async (build) => {

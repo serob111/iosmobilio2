@@ -49,17 +49,22 @@ describe.skipIf(!hasLiveDb)('builds watchdog: public.fail_stuck_builds (live Pos
 
   beforeEach(async () => {
     // The partial unique index (one active build per project) means a leftover row from
-    // a previous test would spuriously trip it in the next one.
-    await runInTenantContext(migrator.db, { orgId, userId }, () => getTenantDb().delete(builds));
+    // a previous test would spuriously trip it in the next one. Explicit org_id
+    // condition (not a bare delete(builds)) — belt-and-suspenders on top of
+    // builds_watchdog now being SELECT/UPDATE only (0030): even before that fix, an
+    // unscoped delete here was matched by builds_watchdog's status-only USING clause
+    // with no org_id check, letting one test file's cleanup delete a *different* file's
+    // concurrently-running queued/building build (the "Build <id> not found" flake).
+    await runInTenantContext(migrator.db, { orgId, userId }, () => getTenantDb().delete(builds).where(eq(builds.orgId, orgId)));
   });
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId, userId }, async () => {
-      await getTenantDb().delete(projects);
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(projects).where(eq(projects.orgId, orgId));
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgId));
     });
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });
@@ -234,6 +239,60 @@ describe.skipIf(!hasLiveDb)('builds watchdog: public.fail_stuck_builds (live Pos
       expect((caught as { cause?: Error }).cause?.message).toMatch(/permission denied/i);
     } finally {
       await migrator.db.execute(sql`grant execute on function public.fail_stuck_builds(int) to mobilio_app`);
+    }
+  });
+
+  it("mobilio_migrator cannot DELETE a queued build at all — builds_watchdog (0030) only grants SELECT/UPDATE now", async () => {
+    const buildId = await insertBuild({ kind: 'appstore', createdAt: new Date(Date.now() - 31 * 60 * 1000) });
+
+    const deleted = await migrator.db.delete(builds).where(eq(builds.id, buildId)).returning();
+    expect(deleted).toHaveLength(0);
+
+    const [row] = await migrator.db.select().from(builds).where(eq(builds.id, buildId));
+    expect(row?.status).toBe('queued');
+  });
+
+  it("reproduces the original flake: migrator cleaning up ITS OWN org's builds with an unscoped delete(builds) can no longer touch another org's queued build", async () => {
+    const otherOrgId = uuidv7();
+    const otherUserId = `builds-watchdog-test-other-${uuidv7()}`;
+    let otherProjectId: string;
+    const otherBuildId = uuidv7();
+
+    await migrator.db.insert(users).values({ id: otherUserId, name: 'Other Org User', email: `${otherUserId}@example.com` });
+    await runInTenantContext(migrator.db, { orgId: otherOrgId, userId: otherUserId }, async () => {
+      const tx = getTenantDb();
+      await tx.insert(organizations).values({ id: otherOrgId, name: 'Other Watchdog Org', slug: `other-watchdog-org-${otherOrgId}` });
+      await tx.insert(memberships).values({ userId: otherUserId, orgId: otherOrgId, role: 'owner' });
+      otherProjectId = uuidv7();
+      await tx.insert(projects).values({
+        id: otherProjectId,
+        orgId: otherOrgId,
+        name: 'Other Project',
+        sourceUrl: 'https://watchdog-other.example/',
+        config: { id: otherProjectId, name: 'Other Project' },
+      });
+      await tx.insert(builds).values({ id: otherBuildId, orgId: otherOrgId, projectId: otherProjectId, status: 'queued' });
+    });
+
+    try {
+      // This is exactly the unscoped cleanup pattern that used to flake (now also fixed
+      // at the call site in beforeEach above, but re-run here bare to prove the RLS fix
+      // holds even without that belt-and-suspenders .where): delete(builds) with no
+      // .where, run as migrator inside a DIFFERENT org's tenant context than
+      // otherBuildId belongs to.
+      await runInTenantContext(migrator.db, { orgId, userId }, () => getTenantDb().delete(builds));
+
+      const [row] = await migrator.db.select().from(builds).where(eq(builds.id, otherBuildId));
+      expect(row?.status).toBe('queued');
+    } finally {
+      await runInTenantContext(migrator.db, { orgId: otherOrgId, userId: otherUserId }, async () => {
+        const tx = getTenantDb();
+        await tx.delete(builds).where(eq(builds.orgId, otherOrgId));
+        await tx.delete(projects).where(eq(projects.orgId, otherOrgId));
+        await tx.delete(memberships).where(eq(memberships.orgId, otherOrgId));
+      });
+      await migrator.db.delete(organizations).where(eq(organizations.id, otherOrgId));
+      await migrator.db.delete(users).where(eq(users.id, otherUserId));
     }
   });
 

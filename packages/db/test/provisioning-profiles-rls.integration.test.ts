@@ -47,19 +47,24 @@ describe.skipIf(!hasLiveDb)('provisioning_profiles RLS (live Postgres)', () => {
 
   beforeEach(async () => {
     // One cached profile per project (the unique index), so a leftover row from a
-    // previous test would trip it in the next one.
-    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(provisioningProfiles));
+    // previous test would trip it in the next one. Explicit org_id condition.
+    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () =>
+      getTenantDb().delete(provisioningProfiles).where(eq(provisioningProfiles.orgId, orgAId)),
+    );
   });
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(builds);
-      await getTenantDb().delete(projects);
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(builds).where(eq(builds.orgId, orgAId));
+      await getTenantDb().delete(projects).where(eq(projects.orgId, orgAId));
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgAId));
     });
-    await runInTenantContext(migrator.db, { orgId: orgBId, userId }, () => getTenantDb().delete(memberships));
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await runInTenantContext(migrator.db, { orgId: orgBId, userId }, () =>
+      getTenantDb().delete(memberships).where(eq(memberships.orgId, orgBId)),
+    );
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgAId));
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgBId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });

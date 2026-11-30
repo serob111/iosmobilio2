@@ -65,21 +65,24 @@ describe.skipIf(!hasLiveDb)('builds RLS (live Postgres)', () => {
   beforeEach(async () => {
     // Every test in this file inserts a 'queued' build for the same projectAId — the
     // partial unique index (one active build per project) means a leftover row from a
-    // previous test would spuriously trip it in the next one.
-    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(builds));
+    // previous test would spuriously trip it in the next one. Explicit org_id condition
+    // (not a bare delete(builds)) so this can never reach another test file's rows
+    // regardless of which RLS policies happen to apply to mobilio_migrator.
+    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(builds).where(eq(builds.orgId, orgAId)));
   });
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(invitations);
-      await getTenantDb().delete(projects);
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(invitations).where(eq(invitations.orgId, orgAId));
+      await getTenantDb().delete(projects).where(eq(projects.orgId, orgAId));
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgAId));
     });
     await runInTenantContext(migrator.db, { orgId: orgBId, userId }, async () => {
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgBId));
     });
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgAId));
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgBId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });
