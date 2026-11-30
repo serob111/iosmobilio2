@@ -99,8 +99,14 @@ merges separately when ready.
 
 ## Plan, in order
 
+Dated per the schedule set 2026-11-30 — see [[2026-11-30-preview-right-after-shell-and-prod]]
+for why Mobilio Preview moved up to right after shell polish + production infra (dogfooding
+Apple's review process on Mobilio's own submission before any client's app goes through it),
+rather than last as in the original, undated plan.
+
 1. **repack** (current, see above)
-2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — [[2026-11-20-adhoc-icons-separate-png-js-splash]]
+2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — **~Dec 4–18** —
+   [[2026-11-20-adhoc-icons-separate-png-js-splash]]
    - Also pending for this stage: implement the base-shell native features list
      ([[2026-11-30-shell-base-native-features-list]]) — Face ID lock + webcredentials
      sign-in, Google/Apple/Facebook sign-in, scanner, camera/photos, geolocation, review
@@ -108,18 +114,22 @@ merges separately when ready.
      pricing plan. Not touched yet; the feature list's own up-to-date implementation
      status lives in `packages/config/src/plans.ts` (maintained on `design-web`, not
      here). In-app purchases/ads are explicitly deferred past this stage.
-3. Ad Hoc distribution on the Mobilio Apple Developer account
-   - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
-     become token-based — a random token, only its sha256 stored in the DB, with an
-     expiry and a revocation path — instead of today's bare build-id-keyed link. Not
-     touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
-4. payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
-5. push notifications (direct APNs)
-6. App Store publication, on the client's own Apple Developer account
-7. layout/markup to match the Vivid design (merge of `design-web`)
-8. production infrastructure (Hetzner VPS, domains, TLS)
-9. beta
-10. Mobilio Preview
+3. production infrastructure (Hetzner VPS, domains, TLS) — **~Dec 19–26**
+4. Mobilio Preview — build the app — **~Dec 27 – Jan 9** — [[2026-11-30-preview-right-after-shell-and-prod]]
+5. submit Mobilio Preview to the App Store, on Mobilio's own Apple Developer account —
+   **~Jan 10** — [[2026-11-22-adhoc-mobilio-account-appstore-client-account]]
+6. while Apple reviews that submission (**~Jan 10–30**), in parallel:
+   - Ad Hoc distribution on the Mobilio Apple Developer account
+     - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
+       become token-based — a random token, only its sha256 stored in the DB, with an
+       expiry and a revocation path — instead of today's bare build-id-keyed link. Not
+       touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
+   - payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
+7. **launch — ~Feb 2–6**
+8. push notifications (direct APNs) and App Store publication for clients, on each
+   client's own Apple Developer account — **Feb–March**
+9. layout/markup to match the Vivid design (merge of `design-web`) — not yet dated
+10. beta — not yet dated
 
 ## Open questions / blocked on the owner
 
