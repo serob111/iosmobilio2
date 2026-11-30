@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import enMessages from "../../messages/en.json";
-import { PLANS, PLAN_ORDER, planPriceForPeriod } from "@mobilio/config";
+import { APPLE_DEVELOPER_PROGRAM_PRICE_USD, DONE_FOR_YOU_PUBLISHING_PRICE_USD, PLANS, PLAN_ORDER, planPriceForPeriod } from "@mobilio/config";
 
 type MessageDict = Record<string, unknown>;
 
@@ -19,9 +19,10 @@ function lookup(dict: MessageDict, key: string): unknown {
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => {
     const dict = (enMessages as MessageDict)[namespace] as MessageDict;
-    const t = (key: string) => {
+    const t = (key: string, values?: Record<string, string | number>) => {
       const value = lookup(dict, key);
-      return typeof value === "string" ? value : key;
+      if (typeof value !== "string") return key;
+      return Object.entries(values ?? {}).reduce((text, [name, replacement]) => text.replace(`{${name}}`, String(replacement)), value);
     };
     t.has = (key: string) => typeof lookup(dict, key) === "string";
     return t;
@@ -54,6 +55,14 @@ describe("PricingPage", () => {
       expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "monthly")}`).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText(/\[.*\]/)).not.toBeInTheDocument();
+
+    const configuredPrices = new Set([
+      ...PLAN_ORDER.flatMap((planId) => Object.values(PLANS[planId].price).filter((value) => value !== null)),
+      APPLE_DEVELOPER_PROGRAM_PRICE_USD,
+      DONE_FOR_YOU_PUBLISHING_PRICE_USD,
+    ].map((value) => `$${value}`));
+    const renderedPrices = document.body.textContent?.match(/\$\d+(?:,\d{3})*/g) ?? [];
+    expect(renderedPrices.every((price) => configuredPrices.has(price))).toBe(true);
   });
 
   it("switches every recurring plan's price to its yearly figure", async () => {
@@ -61,7 +70,7 @@ describe("PricingPage", () => {
     const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
-    await userEvent.click(screen.getByRole("radio", { name: "Yearly · save 20%" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Yearly · save up to 43%" }));
 
     for (const planId of PLAN_ORDER) {
       expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "yearly")}`).length).toBeGreaterThan(0);
@@ -69,6 +78,17 @@ describe("PricingPage", () => {
     // The one-time plans don't change with the billing period toggle.
     expect(screen.getByText("$0")).toBeVisible();
     expect(screen.getByText("$29")).toBeVisible();
+  });
+
+  it("renders feature availability from the shared plan catalog", async () => {
+    vi.resetModules();
+    const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
+    render(<PricingPage />);
+
+    expect(screen.getByText("In-app purchases")).toBeVisible();
+    expect(screen.getByText("Ads with AdMob")).toBeVisible();
+    expect(screen.getAllByText("Soon")).toHaveLength(2);
+    expect(screen.getByText("$29 goes toward your first payment")).toBeVisible();
   });
 
   it("hides the founding-customer banner by default", async () => {

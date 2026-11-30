@@ -11,6 +11,7 @@ import {
   planPriceForPeriod,
   APPLE_DEVELOPER_PROGRAM_PRICE_USD,
   DONE_FOR_YOU_PUBLISHING_PRICE_USD,
+  MAX_YEARLY_SAVINGS_PERCENT,
   type BillingPeriod,
   type PlanId,
 } from "@mobilio/config";
@@ -28,6 +29,7 @@ const PLAN_CTA_HREF: Record<PlanId, string> = {
 export default function PricingPage() {
   const t = useTranslations("pricing");
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
+  const testPrice = `$${PLANS.testOnIphone.price.once}`;
 
   return (
     <div className="flex flex-1 flex-col bg-mist text-ink">
@@ -37,7 +39,7 @@ export default function PricingPage() {
           <h1 className="max-w-[820px] font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[44px] lg:text-[56px] lg:leading-[1.05]">
             {t("title")}
           </h1>
-          <p className="max-w-[600px] text-base leading-relaxed text-slate lg:text-lg">{t("subtitle")}</p>
+          <p className="max-w-[680px] text-base leading-relaxed text-slate lg:text-lg">{t("subtitle", { testPrice })}</p>
           <div role="radiogroup" aria-label={t("billingPeriodLabel")} className="flex gap-1 rounded-pill border-[1.5px] border-line bg-white p-1">
             <button
               type="button"
@@ -55,7 +57,7 @@ export default function PricingPage() {
               onClick={() => setPeriod("yearly")}
               className={["h-11 rounded-pill px-5 text-[15px] font-semibold", period === "yearly" ? "bg-ink text-white" : "text-slate"].join(" ")}
             >
-              {t("yearly")}
+              {t("yearly", { savings: MAX_YEARLY_SAVINGS_PERCENT })}
             </button>
           </div>
         </div>
@@ -66,7 +68,7 @@ export default function PricingPage() {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {PLAN_ORDER.map((planId) => {
             const plan = PLANS[planId];
             const price = planPriceForPeriod(plan, period);
@@ -115,20 +117,22 @@ export default function PricingPage() {
                     isDark ? "bg-lime text-ink" : planId === "preview" || planId === "agency" ? "border-[1.5px] border-line text-ink" : planId === "testOnIphone" ? "bg-violet text-white" : "bg-violet text-white",
                   ].join(" ")}
                 >
-                  {planId === "preview"
-                    ? t("startFree")
-                    : planId === "testOnIphone"
-                      ? t("testMyApp")
-                      : planId === "launch"
-                        ? t("publishMyApp")
-                        : planId === "growth"
-                          ? t("chooseGrowth")
-                          : t("chooseAgency")}
+                  {t(`${planId}.cta`)}
                 </Link>
                 <ul className="flex flex-1 flex-col gap-2.5 text-[15px] leading-tight">
-                  {([1, 2, 3, 4] as const).map((n) =>
-                    t.has(`${planId}.feature${n}`) ? <li key={n}>{t(`${planId}.feature${n}`)}</li> : null,
-                  )}
+                  {plan.features.map((feature) => (
+                    <li key={feature.id} className="flex items-start gap-2">
+                      <span aria-hidden="true" className={isDark ? "text-lime" : "text-violet"}>✓</span>
+                      <span>
+                        {t(`features.${feature.id}`, { testPrice })}
+                        {feature.status === "soon" ? (
+                          <span className={["ml-1.5 inline-flex rounded-pill px-2 py-0.5 text-[11px] font-bold", isDark ? "bg-white/15 text-lime" : "bg-lilac text-violet"].join(" ")}>
+                            {t("soon")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             );
@@ -148,7 +152,7 @@ export default function PricingPage() {
         </div>
 
         <p className="text-center text-sm leading-relaxed text-slate">
-          {t("legalNote", { price: `$${APPLE_DEVELOPER_PROGRAM_PRICE_USD}` })}
+          {t("legalNote", { applePrice: `$${APPLE_DEVELOPER_PROGRAM_PRICE_USD}` })}
         </p>
 
         <section className="mx-auto flex w-full max-w-[820px] flex-col gap-3">
