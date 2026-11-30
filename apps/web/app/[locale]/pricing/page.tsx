@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { PublicHeader } from "@/components/ui/PublicHeader";
 import { Footer } from "@/components/ui/Footer";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   PLANS,
   PLAN_ORDER,
@@ -18,6 +19,11 @@ import {
 
 const FOUNDING_OFFER_ENABLED = process.env.NEXT_PUBLIC_FOUNDING_OFFER === "true";
 
+export function formatUsd(amount: number | null, locale: string): string {
+  const formatted = new Intl.NumberFormat(locale).format(amount ?? 0).replace(/[\u00a0\u202f]/g, " ");
+  return "$" + formatted;
+}
+
 const PLAN_CTA_HREF: Record<PlanId, string> = {
   preview: "/#start",
   testOnIphone: "/#start",
@@ -28,15 +34,16 @@ const PLAN_CTA_HREF: Record<PlanId, string> = {
 
 export default function PricingPage() {
   const t = useTranslations("pricing");
+  const locale = useLocale();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
-  const testPrice = `$${PLANS.testOnIphone.price.once}`;
+  const testPrice = formatUsd(PLANS.testOnIphone.price.once ?? 0, locale);
 
   return (
     <div className="flex flex-1 flex-col bg-mist text-ink">
       <PublicHeader />
       <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-10 px-5 pb-20 pt-8 sm:px-8 lg:gap-14">
         <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="max-w-[820px] font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[44px] lg:text-[56px] lg:leading-[1.05]">
+          <h1 className="max-w-[820px] text-balance font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[44px] lg:text-[56px] lg:leading-[1.05]">
             {t("title")}
           </h1>
           <p className="max-w-[680px] text-base leading-relaxed text-slate lg:text-lg">{t("subtitle", { testPrice })}</p>
@@ -64,7 +71,7 @@ export default function PricingPage() {
 
         {FOUNDING_OFFER_ENABLED ? (
           <div className="rounded-[22px] bg-lime px-5 py-4 text-[15px] leading-snug sm:px-6">
-            <b>{t("foundingOfferLabel")}</b> {t("foundingOfferBody", { price: `$${planPriceForPeriod(PLANS.launch, "monthly")}` })}
+            <b>{t("foundingOfferLabel")}</b> {t("foundingOfferBody", { price: formatUsd(planPriceForPeriod(PLANS.launch, "monthly"), locale) })}
           </div>
         ) : null}
 
@@ -95,7 +102,7 @@ export default function PricingPage() {
                 </div>
                 <div className="flex items-baseline gap-1.5">
                   <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em]">
-                    ${price}
+                    {formatUsd(price, locale)}
                   </span>
                   {!isOnce && price !== 0 ? (
                     <span className={isDark ? "text-haze" : "text-slate"}>
@@ -113,7 +120,7 @@ export default function PricingPage() {
                 <Link
                   href={PLAN_CTA_HREF[planId]}
                   className={[
-                    "flex h-12 items-center justify-center rounded-pill text-[15px] font-bold",
+                    "flex min-h-12 items-center justify-center rounded-pill px-3 py-3 text-center text-[15px] font-bold leading-snug",
                     isDark ? "bg-lime text-ink" : planId === "preview" || planId === "agency" ? "border-[1.5px] border-line text-ink" : planId === "testOnIphone" ? "bg-violet text-white" : "bg-violet text-white",
                   ].join(" ")}
                 >
@@ -126,8 +133,8 @@ export default function PricingPage() {
                       <span>
                         {t(`features.${feature.id}`, { testPrice })}
                         {feature.status === "soon" ? (
-                          <span className={["ml-1.5 inline-flex rounded-pill px-2 py-0.5 text-[11px] font-bold", isDark ? "bg-white/15 text-lime" : "bg-lilac text-violet"].join(" ")}>
-                            {t("soon")}
+                          <span className="ml-1.5 inline-flex">
+                            <StatusBadge status="draft">{t("soon")}</StatusBadge>
                           </span>
                         ) : null}
                       </span>
@@ -142,7 +149,7 @@ export default function PricingPage() {
         <div className="flex flex-col items-center justify-between gap-4 rounded-card bg-white p-6 sm:flex-row sm:p-7">
           <div className="flex max-w-[720px] flex-col gap-1">
             <span className="text-lg font-bold">
-              {t("addOn.title", { price: `$${DONE_FOR_YOU_PUBLISHING_PRICE_USD}` })}
+              {t("addOn.title", { price: formatUsd(DONE_FOR_YOU_PUBLISHING_PRICE_USD, locale) })}
             </span>
             <span className="text-[15px] leading-relaxed text-slate">{t("addOn.body")}</span>
           </div>
@@ -152,7 +159,7 @@ export default function PricingPage() {
         </div>
 
         <p className="text-center text-sm leading-relaxed text-slate">
-          {t("legalNote", { applePrice: `$${APPLE_DEVELOPER_PROGRAM_PRICE_USD}` })}
+          {t("legalNote", { applePrice: formatUsd(APPLE_DEVELOPER_PROGRAM_PRICE_USD, locale) })}
         </p>
 
         <section className="mx-auto flex w-full max-w-[820px] flex-col gap-3">
@@ -172,3 +179,4 @@ export default function PricingPage() {
     </div>
   );
 }
+

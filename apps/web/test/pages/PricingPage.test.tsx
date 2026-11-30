@@ -48,11 +48,11 @@ afterEach(() => {
 describe("PricingPage", () => {
   it("renders every plan's real price from packages/config, not a placeholder", async () => {
     vi.resetModules();
-    const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
+    const { default: PricingPage, formatUsd } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
     for (const planId of PLAN_ORDER) {
-      expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "monthly")}`).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(formatUsd(planPriceForPeriod(PLANS[planId], "monthly"), "en")).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText(/\[.*\]/)).not.toBeInTheDocument();
 
@@ -60,20 +60,40 @@ describe("PricingPage", () => {
       ...PLAN_ORDER.flatMap((planId) => Object.values(PLANS[planId].price).filter((value) => value !== null)),
       APPLE_DEVELOPER_PROGRAM_PRICE_USD,
       DONE_FOR_YOU_PUBLISHING_PRICE_USD,
-    ].map((value) => `$${value}`));
+    ].map((value) => formatUsd(value, "en")));
     const renderedPrices = document.body.textContent?.match(/\$\d+(?:,\d{3})*/g) ?? [];
     expect(renderedPrices.every((price) => configuredPrices.has(price))).toBe(true);
   });
 
-  it("switches every recurring plan's price to its yearly figure", async () => {
+
+  it("formats USD amounts with locale-specific grouping", async () => {
+    const { formatUsd } = await import("../../app/[locale]/pricing/page");
+    expect(formatUsd(1990, "en")).toBe("$1,990");
+    expect(formatUsd(1990, "ru")).toBe("$1 990");
+  });
+
+  it("lets every plan CTA grow when localized copy wraps", async () => {
     vi.resetModules();
     const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
+    render(<PricingPage />);
+
+    for (const planId of PLAN_ORDER) {
+      const cta = screen.getAllByRole("link", { name: enMessages.pricing[planId].cta }).find((link) => link.classList.contains("min-h-12"));
+      expect(cta).toBeDefined();
+      expect(cta).toHaveClass("min-h-12", "py-3", "text-center");
+      expect(cta).not.toHaveClass("h-12");
+    }
+  });
+
+  it("switches every recurring plan's price to its yearly figure", async () => {
+    vi.resetModules();
+    const { default: PricingPage, formatUsd } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
     await userEvent.click(screen.getByRole("radio", { name: "Yearly · save up to 43%" }));
 
     for (const planId of PLAN_ORDER) {
-      expect(screen.getAllByText(`$${planPriceForPeriod(PLANS[planId], "yearly")}`).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(formatUsd(planPriceForPeriod(PLANS[planId], "yearly"), "en")).length).toBeGreaterThan(0);
     }
     // The one-time plans don't change with the billing period toggle.
     expect(screen.getByText("$0")).toBeVisible();
