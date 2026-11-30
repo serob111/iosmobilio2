@@ -49,6 +49,21 @@ Magic-link and organization-invitation emails use that explicitly selected local
 fall back to English without consulting `Accept-Language`. Playwright coverage for the
 three requested routing cases is present but remains unrun pending the owner's signal.
 
+## Approved pricing and native features
+
+- `plans.ts` is the single catalog for plan prices, ordered feature lists and
+  `available`/`soon` status (`c647220`). Only In-app purchases and Ads are marked soon.
+- Pricing uses the approved monthly/yearly amounts and copy, renders every feature from
+  that catalog, and keeps the founding offer disabled by default (`1223446`).
+- The landing page includes the approved native-features section and reads its status
+  from the same catalog (`7881f21`). Its Preview, Test on iPhone and Starter teaser
+  prices also come from the catalog.
+- Pricing includes the approved Face ID and billing-period questions (`204044b`).
+
+Production-build evidence is stored in `docs/design/implemented` as
+`pricing-{monthly,yearly}-{1440-en,1440-ru,390-en}.png` and
+`native-features-{1440-en,1440-ru,390-en}.png`.
+
 ## Branch infrastructure
 
 - `AGENTS.md` defines the design-web boundary and report format (`8c2821c`).
@@ -60,12 +75,13 @@ three requested routing cases is present but remains unrun pending the owner's s
 
 ## Latest review validation
 
-Recorded on 2026-11-29 for `apps/web` only, as requested:
+Recorded on 2026-11-30 for `apps/web` only, as requested:
 
 - typecheck: passed;
 - lint: passed with no warnings;
-- Vitest: 36 files, 166 tests passed;
-- production `next build`: not rerun for this locale-only change (the preceding Part A build passed).
+- Vitest: 37 files, 169 tests passed;
+- production `next build`: passed; screenshots were captured from `next start` on the
+  isolated web port 3200.
 
 Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
 wait for the owner's explicit signal.
