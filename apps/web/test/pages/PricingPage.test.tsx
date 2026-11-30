@@ -69,7 +69,7 @@ describe("PricingPage", () => {
   it("formats USD amounts with locale-specific grouping", async () => {
     const { formatUsd } = await import("../../app/[locale]/pricing/page");
     expect(formatUsd(1990, "en")).toBe("$1,990");
-    expect(formatUsd(1990, "ru")).toBe("$1 990");
+    expect(formatUsd(1990, "ru")).toBe("$1\u00a0990");
   });
 
   it("lets every plan CTA grow when localized copy wraps", async () => {

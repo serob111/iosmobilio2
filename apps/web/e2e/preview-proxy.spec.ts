@@ -78,7 +78,7 @@ async function createPreviewFor(page: import('@playwright/test').Page, site: Sit
   // Scoped to the hero (#top) — the landing page repeats this same form in its final CTA
   // band too, so an unscoped locator is ambiguous (see journey.spec.ts for the same fix).
   const hero = page.locator('#top');
-  await hero.getByPlaceholder("Your site's address, e.g. example.com").fill(`http://127.0.0.1:${site.port}/`);
+  await hero.getByPlaceholder('yoursite.com').fill(`http://127.0.0.1:${site.port}/`);
   await hero.getByRole('button', { name: 'Show preview' }).click();
   await page.waitForURL('**/try');
   const iframe = page.locator('iframe').first();

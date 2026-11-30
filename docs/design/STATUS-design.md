@@ -63,6 +63,9 @@ three requested routing cases is present but remains unrun pending the owner's s
   heading, and formats amounts with `Intl.NumberFormat` (`045c90d`).
 - Native-feature Soon labels now share the neutral UI-kit `StatusBadge`; the social
   sign-in icon and the approved In-app purchases/Ads descriptions are in place.
+- Localized prices use a non-breaking thousands separator, never wrap, and reduce the
+  four-digit amount with `clamp()` when needed. All prices were checked in en/ru,
+  monthly/yearly, at 1440px and 390px.
 
 Production-build evidence is stored in `docs/design/implemented` as
 `pricing-{monthly,yearly}-{1440-en,1440-ru,390-en}.png` and
@@ -79,17 +82,21 @@ Production-build evidence is stored in `docs/design/implemented` as
 
 ## Latest review validation
 
-Recorded on 2026-11-30 for `apps/web` only, as requested:
+Recorded on 2026-11-30 after the owner's full-run signal:
 
-- typecheck: passed;
-- lint: passed with no warnings;
-- Vitest: 37 files, 171 tests passed;
-- production `next build`: passed; screenshots were captured from `next start` on the
-  isolated web port 3200. All five pricing CTAs were checked without overflow in
-  en/ru, monthly/yearly, at 1440px and 390px.
+- typecheck: passed in all workspaces;
+- lint: passed in all workspaces with no warnings;
+- Vitest with `REQUIRE_LIVE_SERVICES=true`: API 675, shell 32, web 171, worker 51,
+  apple 40, config 22, db 80, repacker 74, storage 30 passed; 4 platform-specific
+  repacker tests skipped;
+- Playwright against `next build`/`next start`: 10/10 passed with web/API ports
+  3200/3211, PostgreSQL database `mobilio_design`, Redis database 5, and S3 bucket
+  `mobilio-design`;
+- production `next build`: passed; `pricing-yearly-1440-ru.png` was recaptured from
+  `next start` on port 3200.
 
-Playwright tests and `REQUIRE_LIVE_SERVICES=true` were deliberately not run and still
-wait for the owner's explicit signal.
+The full run used real local PostgreSQL, Redis, and MinIO. The build runner remained
+fake; Apple services were not called.
 
 ## Prior full validation
 
@@ -102,5 +109,4 @@ of the latest infrastructure change:
 - Playwright: 8/8 passed against `next start`, local PostgreSQL/Redis/MinIO, and the fake
   build runner.
 
-No real Apple service or GitHub Actions run was performed. The next full run must include
-`REQUIRE_LIVE_SERVICES=true` and wait for the owner's explicit signal.
+No real Apple service or GitHub Actions run was performed in that prior validation.

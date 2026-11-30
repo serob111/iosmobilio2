@@ -20,7 +20,7 @@ import {
 const FOUNDING_OFFER_ENABLED = process.env.NEXT_PUBLIC_FOUNDING_OFFER === "true";
 
 export function formatUsd(amount: number | null, locale: string): string {
-  const formatted = new Intl.NumberFormat(locale).format(amount ?? 0).replace(/[\u00a0\u202f]/g, " ");
+  const formatted = new Intl.NumberFormat(locale).format(amount ?? 0).replace(/[\u00a0\u202f]/g, "\u00a0");
   return "$" + formatted;
 }
 
@@ -100,16 +100,19 @@ export default function PricingPage() {
                     {t(`${planId}.tagline`)}
                   </span>
                 </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em]">
+                <div className="flex min-w-0 flex-nowrap items-baseline gap-1.5 whitespace-nowrap">
+                  <span className={[
+                      "shrink-0 font-[family-name:var(--font-unbounded)] font-extrabold tracking-[-0.03em]",
+                      (price ?? 0) >= 1000 ? "text-[clamp(1.75rem,2.2vw,2rem)]" : "text-4xl",
+                    ].join(" ")}>
                     {formatUsd(price, locale)}
                   </span>
                   {!isOnce && price !== 0 ? (
-                    <span className={isDark ? "text-haze" : "text-slate"}>
+                    <span className={["shrink-0", isDark ? "text-haze" : "text-slate"].join(" ")}>
                       {period === "yearly" ? t("perYear") : t("perMonth")}
                     </span>
                   ) : isOnce && price !== 0 ? (
-                    <span className={isDark ? "text-haze" : "text-slate"}>{t("once")}</span>
+                    <span className={["shrink-0", isDark ? "text-haze" : "text-slate"].join(" ")}>{t("once")}</span>
                   ) : null}
                 </div>
                 {!isOnce && price !== 0 ? (
