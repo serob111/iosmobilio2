@@ -1,6 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { withMobilioBundleResources } from './plugins/withMobilioBundleResources';
 import { withMobilioIcons } from './plugins/withMobilioIcons';
+import { withMobilioPrivacyManifest } from './plugins/withMobilioPrivacyManifest';
 
 /**
  * This is the *base* — one compiled shell, the same for every client (see
@@ -59,6 +60,7 @@ export default ({ config }: ConfigContext) => {
       'expo-notifications',
       withMobilioBundleResources,
       withMobilioIcons,
+      withMobilioPrivacyManifest,
       [
         'expo-splash-screen',
         {
