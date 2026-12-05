@@ -15,6 +15,7 @@
     "test:config": "npm test --workspace=@mobilio/config",
     "test:apple": "npm test --workspace=@mobilio/apple",
     "bench:repack": "npm run bench:repack --workspace=@mobilio/repacker",
+    "bench:repack:real": "npm run bench:repack:real --workspace=@mobilio/repacker",
     "typecheck:config": "npm run typecheck --workspace=@mobilio/config",
     "typecheck:apple": "npm run typecheck --workspace=@mobilio/apple",
     "typecheck:shell": "npm run typecheck --workspace=mobilio-shell",

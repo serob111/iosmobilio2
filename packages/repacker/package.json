@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
-    "bench:repack": "tsx bench/repack.bench.ts"
+    "bench:repack": "tsx bench/repack.bench.ts",
+    "bench:repack:real": "tsx bench/repack-real-base.bench.ts"
   },
   "dependencies": {
     "@mobilio/config": "*",

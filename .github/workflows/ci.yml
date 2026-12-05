@@ -231,11 +231,15 @@ jobs:
   # Фаза 6's two performance budgets, asserted against the real pipeline (not a
   # simulated/estimated number) — both calling `expect(...).toBeLessThan(...)` on a real
   # timed run, so this job genuinely fails if either regresses, not just reports a
-  # number nobody reads:
-  #   - packages/repacker's own bench:repack: p95 of repack()'s own work (real rcodesign
-  #     sign+verify, no queue/HTTP overhead) ≤ 60s.
-  #   - apps/worker's repack-pipeline.bench.test.ts: p95 from "create build" to "build
-  #     reaches done" over a real spawned apps/api + real BullMQ + real worker ≤ 120s.
+  # number nobody reads. Each budget runs twice: once against the synthetic Mach-O
+  # fixture (fast smoke check) and once against the real, macOS-compiled apps/shell
+  # base.ipa (the `shell-fixture-real-v1` GitHub Release asset) — the real-base run is
+  # what the budget is actually gated on:
+  #   - packages/repacker's own bench:repack(:real): p95 of repack()'s own work (real
+  #     rcodesign sign+verify, no queue/HTTP overhead) ≤ 60s.
+  #   - apps/worker's repack-pipeline(-real-base).bench.test.ts: p95 from "create
+  #     build" to "build reaches done" over a real spawned apps/api + real BullMQ +
+  #     real worker ≤ 120s.
   bench-repack:
     needs: build
     runs-on: ubuntu-latest
@@ -266,6 +270,7 @@ jobs:
     env:
       REQUIRE_LIVE_SERVICES: 'true'
       REQUIRE_REAL_SIGNING: 'true'
+      REQUIRE_REAL_BASE: 'true'
       DATABASE_URL: postgres://mobilio_app:mobilio_app_pw@localhost:5432/mobilio
       MIGRATOR_DATABASE_URL: postgres://mobilio_migrator:mobilio_migrator_pw@localhost:5432/mobilio
       REDIS_URL: redis://localhost:6379
@@ -310,9 +315,26 @@ jobs:
           MOBILIO_APP_PASSWORD: mobilio_app_pw
         run: npm run db:migrate
 
-      - name: bench:repack — repack()'s own work, p95 ≤ 60s (packages/repacker)
+      - name: bench:repack — repack()'s own work, p95 ≤ 60s (packages/repacker, synthetic fixture)
         run: npm run bench:repack
 
-      - name: repack pipeline bench — creation-to-done, p95 ≤ 120s (apps/worker)
+      - name: repack pipeline bench — creation-to-done, p95 ≤ 120s (apps/worker, synthetic fixture)
         working-directory: apps/worker
         run: npx vitest run test/repack-pipeline.bench.test.ts
+
+      # Both budgets above are also real numbers against the synthetic fixture — but
+      # the two Фаза 6 thresholds are actually gated on the real, macOS-compiled
+      # apps/shell base.ipa below (shell-fixture-real-v1 GitHub Release asset), not
+      # the ~1KB synthetic one. See packages/repacker/test/fixtures/
+      # real-base-manifest.json for its provenance/pinned sha256.
+      - name: Fetch & verify real base.ipa (shell-fixture-real-v1 release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/fetch-real-base-ipa.mjs "$RUNNER_TEMP/real-base.ipa"
+
+      - name: bench:repack:real — repack()'s own work, p95 ≤ 60s (packages/repacker, REAL base)
+        run: npm run bench:repack:real
+
+      - name: repack pipeline bench — creation-to-done, p95 ≤ 120s (apps/worker, REAL base)
+        working-directory: apps/worker
+        run: npx vitest run test/repack-pipeline-real-base.bench.test.ts
