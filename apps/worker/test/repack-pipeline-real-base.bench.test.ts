@@ -114,7 +114,12 @@ function startSite(): Promise<{ server: Server; port: number }> {
   return new Promise((resolve) => {
     const server = createServer((_req, res) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><html><head><title>Repack Pipeline Real-Base Bench Cafe</title></head><body><nav><a href="/menu">Menu</a></nav></body></html>');
+      // Kept at exactly the same title as repack-pipeline.bench.test.ts's own fixture
+      // site (not a longer "Real-Base" variant) — applyClientIdentity's displayName
+      // comes straight from this title and rejects anything over 30 characters; the
+      // first real-base run here tripped exactly that limit at 36 characters before
+      // this was shortened back.
+      res.end('<!doctype html><html><head><title>Repack Pipeline Bench Cafe</title></head><body><nav><a href="/menu">Menu</a></nav></body></html>');
     });
     server.listen(0, '127.0.0.1', () => resolve({ server, port: (server.address() as AddressInfo).port }));
   });
@@ -375,9 +380,6 @@ describe.skipIf(!hasLiveServices || !hasRcodesign || !hasRealBaseIpa)(
             const created = (await createBuildRes.json()) as { id: string };
             const finalBuild = await pollUntilDone(cookie, orgId, projectId, created.id);
             const durationMs = performance.now() - start;
-            if (finalBuild.status !== 'done') {
-              console.error('Build did not reach done:', JSON.stringify(finalBuild));
-            }
             expect(finalBuild.status).toBe('done');
             durationsMs.push(durationMs);
             console.log(`  run ${i + 1}/${ITERATIONS}: ${durationMs.toFixed(0)}ms`);
