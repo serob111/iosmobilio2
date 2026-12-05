@@ -21,13 +21,26 @@ GitHub-Actions-dispatched builds (`BuildRunner` interface), per-slug-subdomain p
 CSRF middleware, and `apps/web` fully migrated onto `apps/api` (i18n, shared editor,
 legacy-data migration script, `/p/[id]` → `410`).
 
-## Current stage: repack
+### Этап 3 — repack + вёрстка части A (v0.3.0) — closed
 
-Goal: replace the ~10-minute GitHub Actions macOS build-from-source with repacking a
-pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign with
-`rcodesign`, re-zip, target under 2 minutes, runnable on an ordinary Linux box.
+Tag **`v0.3.0`**, shipped via **PR #6** (`032ed86`, 2026-12-05, `stage-3` → `main`),
+branched into `stage-4` from the same merge commit. Two independent tracks, both
+closed by this tag:
 
-**Done** (through `c9869ab`, 2026-11-29 — HEAD of `stage-3`):
+- **repack**: replaced the ~10-minute GitHub Actions macOS build-from-source with
+  repacking a pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash,
+  re-sign with `rcodesign`, re-zip, under 2 minutes, runnable on an ordinary Linux box.
+- **вёрстка части A** (`design-web`, merged via **PR #5** `3801f07`): landing, pricing,
+  sign-in, workspace/claim, projects dashboard, not-found/preview-expired, legal pages,
+  HTML+text magic-link email, a full Foundations UI kit — against the Vivid design
+  exports in `docs/design`, en/ru throughout. Pricing/features catalog
+  (`packages/config/src/plans.ts`) is the single source of truth for both: Preview
+  (free), Test on iPhone ($29 once), Launch ($29/mo or $199/yr), Growth ($69/mo or
+  $590/yr), Agency ($199/mo or $1990/yr). Its `NATIVE_FEATURES` list is already marked
+  `available` in config/UI — the actual `apps/shell` implementation is what stage-4
+  below builds.
+
+Repack detail (through `c9869ab`, then re-verified against a real base.ipa by `740d58d`):
 - `packages/repacker`: streaming zip extract/create + checksum, Info.plist patching, client
   icon/splash generation (`sharp`), config/splash bundle + entitlements/profile writing,
   `rcodesign` sign+verify, full `repack()` orchestrator (`d6e2822`..`466658f`).
@@ -135,59 +148,73 @@ pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign w
   token-derived (`6ee2ccb`).
 - Noted, not yet implemented: the Ad Hoc install link needs to become token-based
   (random token, sha256 stored, expiry + revocation) instead of today's bare
-  build-id-keyed link — tracked under item 6 of the plan below (`6fd5cd7`).
+  build-id-keyed link — tracked under the Ad Hoc item of the plan below (`6fd5cd7`).
 
-**Next**: the one remaining repack-stage item is device-level verification — confirm a
+One item deliberately left open past this tag: device-level verification — confirm a
 repacked `.ipa` actually installs and launches on a real iPhone via the manifest/install
 endpoints. Blocked on hardware + a real Apple Developer account (see Open questions
-below) — this is the only thing left that genuinely can't be done from a sandbox or CI;
-everything else (including real signing and the real BullMQ/API/S3 pipeline) is now
-verified for real, not mocked or assumed.
+below); tracked against the Ad Hoc item in the plan below, not this stage.
 
-## Parallel branch: design-web — merged
+## Current stage: Оболочка — native features in the base shell (`stage-4`)
 
-`design-web` tracked vérstka (layout/markup) of "часть A" against the Vivid design exports in
-`docs/design` (sourced from `mobilio-design-docs/`) — developed independently of the repack
-work above. Merged into `stage-3` via
-[PR #5](https://github.com/serob111/iosmobilio2/pull/5) (`3801f07`); its own
-`organizations.segment` migration was renumbered from `0030` to `0032` during that merge
-to resolve a clash with stage-3's own `0030`/`0031` (`6ed5869`) — re-verified afterward on a
-clean database: all 33 migrations (`0000`–`0032`) apply in order with no errors, and a
-second `db:migrate` run against the same database is a clean no-op (idempotent).
+Branched from `v0.3.0` (`032ed86`). Goal: every native capability the pricing/feature
+catalog (`packages/config/src/plans.ts`'s `NATIVE_FEATURES`) already advertises —
+Face ID lock + sign-in, social sign-in, scanner, camera/photo uploads, location, rating
+prompt, Quick Actions, analytics — actually implemented in `apps/shell`, each toggled
+per-project via `config.features`, with repack adding only the Info.plist permission
+strings/entitlements a given project's enabled features actually need. Working
+phase-by-phase; each phase ends with a phase report + a `docs/STATUS.md` update before
+`/clear`. Scope boundary: `apps/web` layout/editor work is Codex's (`design-web`
+successor) — this stage only adds the API/contract a new editor screen would need, not
+the screen itself.
+
+Phases (see the phase kickoff prompt for full detail):
+1. **Schema + infrastructure** — `config.features` shape for every feature above, a
+   shared feature-id list reused by both `packages/config`'s `ProjectConfigSchema` and
+   `plans.ts` (one test asserting they can't drift apart), minimum iOS version decision,
+   repack's permission-string/entitlement wiring per enabled feature,
+   `PrivacyInfo.xcprivacy`, shell i18n (en default, ru only on a Russian device), and a
+   `ConfigSource` interface (`BundledConfigSource` now, `RemoteConfigSource` stubbed for
+   the future Mobilio Preview capability-slug flow).
+2. **Face ID + sign-in** — local Face ID lock, `webcredentials` Face ID sign-in (AASA
+   endpoint + live verification against the client's site), social sign-in via
+   `ASWebAuthenticationSession` with an https callback.
+3. **Remaining features** — scanner, camera/location in-WebView, rating prompt, Quick
+   Actions, anonymous analytics (install/open/page_view, public ingest endpoint), shell
+   Sentry.
+4. **Site analyzer + review readiness** — short app name + brand-color extraction from
+   a client's site, an App Store review-readiness check (tab bar, offline screen, ≥2
+   native features, external links in Safari, privacy policy, 4.8 Face ID/social-without-Apple
+   warning).
+5. **New base + verification** — `shell-v0.2.0` via `build-shell-base.yml`, a real-base
+   repack integration test across three feature configs (minimal/level-1/all), updated
+   `shell-fixture-real` bench fixture, `docs/device-checklist.md` for manual per-feature
+   iPhone verification.
 
 ## Plan, in order
 
-Dated per the schedule set 2026-11-30 — see [[2026-11-30-preview-right-after-shell-and-prod]]
-for why Mobilio Preview moved up to right after shell polish + production infra (dogfooding
-Apple's review process on Mobilio's own submission before any client's app goes through it),
-rather than last as in the original, undated plan.
+Dated per the schedule set 2026-12-05 (supersedes the 2026-11-30 schedule — the shell
+native-features scope grew from "icons/splash/deep links polish" into its own phased
+stage, see above).
 
-1. **repack** (current, see above)
-2. shell polish (icons-as-loose-PNGs, JS splash, deep links) — **~Dec 4–18** —
-   [[2026-11-20-adhoc-icons-separate-png-js-splash]]
-   - Also pending for this stage: implement the base-shell native features list
-     ([[2026-11-30-shell-base-native-features-list]]) — Face ID lock + webcredentials
-     sign-in, Google/Apple/Facebook sign-in, scanner, camera/photos, geolocation, review
-     prompt, Quick Actions, analytics — toggled per-project via config, not gated behind a
-     pricing plan. Not touched yet; the feature list's own up-to-date implementation
-     status lives in `packages/config/src/plans.ts` (maintained on `design-web`, not
-     here). In-app purchases/ads are explicitly deferred past this stage.
-3. production infrastructure (Hetzner VPS, domains, TLS) — **~Dec 19–26**
-4. Mobilio Preview — build the app — **~Dec 27 – Jan 9** — [[2026-11-30-preview-right-after-shell-and-prod]]
-5. submit Mobilio Preview to the App Store, on Mobilio's own Apple Developer account —
+1. **Оболочка — native features** (current, `stage-4`, see above) — **~Dec 6–19**
+2. production infrastructure (Hetzner VPS, domains, TLS) — **~Dec 20–27**
+3. Mobilio Preview — build the app — **~Dec 28 – Jan 9**
+4. submit Mobilio Preview to the App Store, on Mobilio's own Apple Developer account —
    **~Jan 10** — [[2026-11-22-adhoc-mobilio-account-appstore-client-account]]
-6. while Apple reviews that submission (**~Jan 10–30**), in parallel:
+5. while Apple reviews that submission (**~Jan 10–30**), in parallel:
    - Ad Hoc distribution on the Mobilio Apple Developer account
      - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
        become token-based — a random token, only its sha256 stored in the DB, with an
        expiry and a revocation path — instead of today's bare build-id-keyed link. Not
        touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
+     - Also pending: the device-level verification item noted above (repacked `.ipa`
+       actually installs/launches on a real iPhone).
    - payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
-7. **launch — ~Feb 2–6**
-8. push notifications (direct APNs) and App Store publication for clients, on each
+6. **launch — ~Feb 2–6**
+7. push notifications (direct APNs) and App Store publication for clients, on each
    client's own Apple Developer account — **Feb–March**
-9. layout/markup to match the Vivid design (merge of `design-web`) — not yet dated
-10. beta — not yet dated
+8. beta — not yet dated
 
 ## Open questions / blocked on the owner
 
