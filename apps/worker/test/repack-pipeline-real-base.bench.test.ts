@@ -65,9 +65,15 @@ if (!hasRcodesign && (inCi || process.env.REQUIRE_REAL_SIGNING === 'true')) {
     `${inCi ? 'CI=true' : 'REQUIRE_REAL_SIGNING=true'} but REPACKER_RCODESIGN_PATH/REPACKER_RCODESIGN_SHA256 are not set — the real-base repack pipeline bench must actually run here, not skip.`,
   );
 }
-if (!hasRealBaseIpa && (inCi || process.env.REQUIRE_REAL_BASE === 'true')) {
+// Deliberately NOT gated on inCi alone, unlike the rcodesign check above — rcodesign
+// is installed in every CI job that runs tests (.github/actions/install-rcodesign),
+// but the real base.ipa is only fetched in bench-repack's own job (see ci.yml's
+// "Fetch & verify real base.ipa" step) via REQUIRE_REAL_BASE=true. Any other CI job
+// (e.g. `build`'s npm run test:coverage, which also picks up this file) has no real
+// base.ipa to provide and must soft-skip via describe.skipIf below, not hard-fail.
+if (!hasRealBaseIpa && process.env.REQUIRE_REAL_BASE === 'true') {
   throw new Error(
-    `${inCi ? 'CI=true' : 'REQUIRE_REAL_BASE=true'} but REPACKER_REAL_BASE_IPA_PATH is not set (or doesn't exist) — the real-base repack pipeline bench must actually run here, not skip. See .github/scripts/fetch-real-base-ipa.mjs.`,
+    "REQUIRE_REAL_BASE=true but REPACKER_REAL_BASE_IPA_PATH is not set (or doesn't exist) — the real-base repack pipeline bench must actually run here, not skip. See .github/scripts/fetch-real-base-ipa.mjs.",
   );
 }
 
