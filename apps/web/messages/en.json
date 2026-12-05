@@ -2,17 +2,28 @@
   "header": {
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "projects": "Projects"
+    "projects": "Projects",
+    "menuOpen": "Open menu",
+    "menuClose": "Close menu"
   },
   "login": {
-    "title": "Sign in to Mobilio",
+    "title": "Sign in or create an account",
+    "subheading": "No password. We'll email you a link that signs you in.",
+    "emailLabel": "Work email",
     "emailPlaceholder": "you@example.com",
-    "sendLink": "Send magic link",
+    "sendLink": "Email me a sign-in link",
     "sending": "Sending…",
-    "sent": "Check your email for a sign-in link.",
     "sendError": "Couldn't send the link. Please try again.",
-    "or": "or",
-    "continueWithGoogle": "Continue with Google"
+    "termsNotice": "By continuing you agree to the <terms>Terms</terms> and acknowledge the <privacy>Privacy Policy</privacy>.",
+    "checkEmailTitle": "Check your email",
+    "sentTo": "We sent a sign-in link to <b>{email}</b>. It works for 15 minutes, on any device.",
+    "nothingArrived": "Nothing arrived?",
+    "lookInSpam": "Look in spam or promotions. The email comes from {fromAddress}.",
+    "resendLink": "Resend link",
+    "resendIn": "Resend in {seconds} s",
+    "useDifferentEmail": "Use a different email",
+    "draftWaiting": "<b>{name}</b> is waiting. Sign in and we'll save it to your account.",
+    "heroTagline": "Your website, as an iPhone app. Preview free, test on your own phone, publish under your name."
   },
   "logout": {
     "signingOut": "Signing out…"
@@ -20,9 +31,154 @@
   "home": {
     "title": "Turn your website into an iPhone app",
     "subtitle": "Enter your site's address — see it inside the app shell right away.",
-    "urlPlaceholder": "Your site's address, e.g. example.com",
+    "urlPlaceholder": "yoursite.com",
     "submit": "Show preview",
     "submitLoading": "Analyzing your site…"
+  },
+  "landing": {
+    "nav": {
+      "how": "How it works",
+      "features": "Features",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "startFree": "Start free"
+    },
+    "hero": {
+      "titleLine1": "Any website.",
+      "titleLine2": "A real iPhone app.",
+      "subtitle": "Stores, restaurants, studios. Paste your link and watch it become an app you can put on the App Store.",
+      "badgePush": "Push notifications included",
+      "badgeNoMac": "No Mac needed"
+    },
+    "howItWorks": {
+      "title": "Three steps.",
+      "titleHighlight": "No code.",
+      "subtitle": "From your link to a real app on the App Store, without a Mac or a developer.",
+      "step1Title": "Paste your link",
+      "step1Body": "We read your name, logo, colors and menu and build a preview in seconds.",
+      "step2Title": "Try it on your iPhone",
+      "step2Body": "Install a real build from a link, with your icon on the home screen.",
+      "step3Title": "Go live on the App Store",
+      "step3Body": "We prepare everything and guide you through Apple review on your own account."
+    },
+    "features": {
+      "title": "A real app, not a website in a box",
+      "pushTitle": "Push notifications",
+      "pushBody": "Sales, order updates and news on the lock screen, sent from your dashboard.",
+      "reviewTitle": "Apple review handled",
+      "reviewBody": "Every app is checked against App Store rules before it is sent. The hard part is on us.",
+      "noMacTitle": "No Mac, no Xcode",
+      "noMacBody": "Everything happens in your browser. We build, sign and package the app.",
+      "syncTitle": "Always in sync",
+      "syncBody": "Change products and prices on your site. The app shows it right away.",
+      "nativeTitle": "Native tabs and screens",
+      "nativeBody": "A real tab bar, onboarding, offline screen and settings, built in.",
+      "languagesTitle": "Many languages",
+      "languagesBody": "Your App Store page in several languages, so more countries can find you."
+    },
+    "stores": {
+      "badge": "For online stores",
+      "title": "Built to bring buyers back",
+      "subtitle": "Your store one tap away on the home screen. Customers stay signed in, carts are saved, and your messages land where people look most.",
+      "bullet1": "Flash sales and new arrivals by push",
+      "bullet2": "Abandoned cart reminders",
+      "bullet3": "Order status updates",
+      "bullet4": "Works with Shopify, WooCommerce and custom stores",
+      "message1": "Still thinking it over? Your bag is waiting.",
+      "message2": "Your order has shipped. Track it in the app.",
+      "message3": "New spring lamps just dropped. 20% off today."
+    },
+    "pricingTeaser": {
+      "title": "Try free. Pay when you are sure.",
+      "subtitle": "See your app first. Upgrade only when you love it.",
+      "previewTagline": "See your app on the site and on your phone.",
+      "previewFeature1": "App preview in seconds",
+      "previewFeature2": "Edit name, icon, colors, tabs",
+      "previewFeature3": "Open on your phone by QR code",
+      "previewCta": "Start free",
+      "testOnIphoneBadge": "Most popular",
+      "testOnIphoneUnit": "one-time",
+      "testOnIphoneTagline": "A real build on your own iPhone, with your icon on the home screen.",
+      "testOnIphoneFeature1": "Install from a link, no computer",
+      "testOnIphoneFeature2": "Push notifications included",
+      "testOnIphoneFeature3": "Credited toward publishing",
+      "testOnIphoneCta": "Get it on my iPhone",
+      "launchUnit": "per month",
+      "launchTagline": "Your app live on the App Store, under your own name.",
+      "launchFeature1": "App Store submission and review help",
+      "launchFeature2": "Unlimited push campaigns",
+      "launchFeature3": "Updates for new iOS versions",
+      "launchCta": "Publish my app",
+      "disclaimer": "Publishing needs your own Apple Developer account. Apple charges {price} per year directly."
+    },
+    "faq": {
+      "title": "Questions",
+      "q1": "Do I need a Mac or Xcode?",
+      "a1": "No. You do everything in the browser. We build and sign the app on our side.",
+      "q2": "Do I need an Apple Developer account?",
+      "a2": "Only to publish on the App Store. The preview and the iPhone test work without one.",
+      "q3": "What if Apple rejects my app?",
+      "a3": "We explain the reason in plain words, make the changes with you and submit again.",
+      "q4": "Will changes on my site show up in the app?",
+      "a4": "Yes, right away. A new build is only needed when you change the icon, name or tabs."
+    },
+    "finalCta": {
+      "title": "Ready to see your app?",
+      "subtitle": "Paste your website. No sign-up needed for the preview."
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "contact": "Contact",
+      "copyright": "© {year} Mobilio"
+    },
+    "nativeFeatures": {
+      "title": "Native features. One switch each.",
+      "subtitle": "No code, no SDKs. Turn a feature on in the editor and see it in your preview right away.",
+      "soon": "Soon",
+      "items": {
+        "faceId": {
+          "name": "Face ID",
+          "description": "Lock the app or sign in with a glance."
+        },
+        "socialSignIn": {
+          "name": "Sign in with Google and Apple",
+          "description": "Social sign-in that works inside your app."
+        },
+        "pushNotifications": {
+          "name": "Push notifications",
+          "description": "Campaigns, automations and abandoned-cart reminders."
+        },
+        "scanner": {
+          "name": "Scanner",
+          "description": "QR codes and barcodes, straight to the right page."
+        },
+        "cameraPhotos": {
+          "name": "Camera and photos",
+          "description": "Uploads from the camera and photo library."
+        },
+        "location": {
+          "name": "Location",
+          "description": "For maps, delivery and nearby stores."
+        },
+        "ratingPrompt": {
+          "name": "Rating prompt",
+          "description": "Ask for App Store reviews at the right moment."
+        },
+        "analytics": {
+          "name": "Analytics",
+          "description": "Installs, opens and top pages in your dashboard."
+        },
+        "inAppPurchases": {
+          "name": "In-app purchases",
+          "description": "Sell digital goods through the App Store."
+        },
+        "ads": {
+          "name": "Ads",
+          "description": "Earn from AdMob banners in your app."
+        }
+      }
+    }
   },
   "editor": {
     "nameLabel": "App name",
@@ -87,20 +243,63 @@
     "saving": "Saving…",
     "openSavedProject": "Open saved project",
     "chooseOrganization": "Choose an organization",
-    "workspaceNameLabel": "Workspace name",
-    "workspaceNamePlaceholder": "Workspace name",
-    "createWorkspaceAndSave": "Create workspace and save",
     "loadError": "Something went wrong loading your draft.",
     "retry": "Retry"
   },
+  "workspace": {
+    "stepLabel": "Step 1 of 1",
+    "title": "Name your workspace",
+    "subtitle": "Your apps, builds and billing live in a workspace. You can invite teammates later.",
+    "nameLabel": "Workspace name",
+    "nameHint": "Usually your company or brand.",
+    "segmentLegend": "Which fits you best?",
+    "segmentOwner": "I run a business",
+    "segmentAgency": "Agency or freelancer",
+    "segmentDeveloper": "Developer",
+    "draftFromBrowser": "{domain} · draft from this browser",
+    "willBeSaved": "Will be saved",
+    "createButton": "Create workspace",
+    "savingTitle": "Saving {draftName} to {workspaceName}",
+    "savingBody": "Moving your draft into the workspace…",
+    "doneTitle": "You're all set",
+    "doneBody": "{draftName} is saved. Your preview link keeps working.",
+    "doneCta": "Go to my apps",
+    "draftNotFoundTitle": "We couldn't find your draft",
+    "draftNotFoundBody": "Drafts expire after 7 days, or it was already saved from another browser. Your workspace is ready, so you can start a new app in a few seconds.",
+    "draftNotFoundCta": "Create an app"
+  },
   "projects": {
-    "title": "Your projects",
-    "empty": "No projects yet.",
+    "title": "My apps",
+    "empty": "No apps yet",
     "openProject": "Open",
     "organization": "Organization",
     "notFound": "Project not found",
     "loadError": "Something went wrong loading this project.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "emptyBody": "Paste your website address. In about a minute you'll see it as an iPhone app, free.",
+    "firstApp": "Create your first app",
+    "newApp": "New app",
+    "count": "{count, plural, one {# app} other {# apps}} in {workspace}",
+    "websiteAddress": "Website address",
+    "urlPlaceholder": "example.com",
+    "createPreview": "Create preview",
+    "creating": "Creating…",
+    "loading": "Loading your apps…",
+    "loadListError": "We couldn’t load your apps. Please try again.",
+    "updated": "Updated {date}",
+    "statusUnavailable": "Build status unavailable",
+    "status": {
+      "draft": "Preview only",
+      "building": "Building",
+      "ready": "Build ready",
+      "failed": "Build failed"
+    },
+    "next": {
+      "draft": "Test on iPhone",
+      "building": "Build in progress",
+      "ready": "View build",
+      "failed": "See what happened"
+    }
   },
   "builds": {
     "title": "Build .ipa",
@@ -123,6 +322,101 @@
       "signing": "Signing",
       "uploading": "Uploading",
       "processing": "Processing…"
+    }
+  },
+  "pricing": {
+    "title": "Pay when your app is real",
+    "subtitle": "Preview is free forever. Test on your iPhone for {testPrice}, then publish monthly or yearly. Cancel any time.",
+    "billingPeriodLabel": "Billing period",
+    "monthly": "Monthly",
+    "yearly": "Yearly · save up to {savings}%",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "once": "once",
+    "billedMonthly": "Billed monthly",
+    "billedYearly": "Billed yearly",
+    "soon": "Soon",
+    "foundingOfferLabel": "Founding customers:",
+    "foundingOfferBody": "lock in {price}/month for as long as you stay.",
+    "mostPopular": "Most popular",
+    "preview": {
+      "name": "Preview",
+      "tagline": "See your site as an app.",
+      "cta": "Start free"
+    },
+    "testOnIphone": {
+      "name": "Test on iPhone",
+      "tagline": "A real build on your own iPhone.",
+      "cta": "Test my app"
+    },
+    "launch": {
+      "name": "Starter",
+      "tagline": "One app on the App Store.",
+      "cta": "Publish my app"
+    },
+    "growth": {
+      "name": "Pro",
+      "tagline": "For stores that sell in the app.",
+      "cta": "Choose Pro"
+    },
+    "agency": {
+      "name": "Agency",
+      "tagline": "Apps for your clients.",
+      "cta": "Choose Agency"
+    },
+    "features": {
+      "unlimitedPreviews": "Unlimited previews",
+      "sharePreviewLink": "Share a preview link",
+      "mobilioPreviewApp": "Open in the Mobilio Preview app",
+      "editAppearance": "Edit tabs, colors and icon",
+      "twoIphones": "Up to 2 iPhones",
+      "customIdentity": "Your icon, name and launch screen",
+      "unlimitedRebuilds": "Rebuild as often as you like",
+      "noAppleAccount": "No Apple Developer account needed",
+      "testCredit": "{testPrice} goes toward your first payment",
+      "onePublishedApp": "1 published app",
+      "guidedPublishing": "Guided App Store publishing",
+      "broadcastPush": "Push notifications to all users",
+      "faceIdLock": "Face ID app lock",
+      "deviceTools": "QR and barcode scanner, camera, location",
+      "ratingAndQuickActions": "Rating prompt and home-screen quick actions",
+      "appAnalytics": "App analytics",
+      "appleReviewHelp": "Help if Apple asks for changes",
+      "everythingStarter": "Everything in Starter",
+      "faceIdSignIn": "Sign in with Face ID",
+      "socialSignIn": "Sign in with Google, Apple and Facebook",
+      "behaviorPush": "Push by behavior: abandoned cart, visited pages",
+      "personalPush": "Push to individual users",
+      "inAppPurchases": "In-app purchases",
+      "ads": "Ads with AdMob",
+      "fiveTeammates": "Up to 5 teammates",
+      "prioritySupport": "Priority support",
+      "tenPublishedApps": "Up to 10 published apps",
+      "everythingPro": "Everything in Pro",
+      "clientAppleAccounts": "Publish to each client's Apple account",
+      "unbrandedPreviews": "Unbranded preview links",
+      "unlimitedTeammates": "Unlimited teammates"
+    },
+    "addOn": {
+      "title": "Done-for-you publishing · {price} once",
+      "body": "We fill in your store listing, privacy labels and screenshots, submit to Apple and handle review questions. Works with any paid plan.",
+      "cta": "Talk to us"
+    },
+    "legalNote": "Publishing needs your own Apple Developer Program membership, {applePrice}/year paid to Apple. Prices in USD; taxes added at checkout by Paddle. If you cancel, your app stays on the App Store.",
+    "faq": {
+      "title": "Questions",
+      "q1": "Will Apple accept an app made from my website?",
+      "a1": "Apple rejects apps that are only a website in a frame. Mobilio adds native tabs, push notifications, an offline screen and a native launch experience, and checks your app before submission. If Apple asks for changes, we help you fix them and resubmit.",
+      "q2": "Do I need to update the app when my website changes?",
+      "a2": "No. Content comes from your website, so new products and prices show up right away. You only rebuild when you change the icon, tabs or app settings.",
+      "q3": "Who owns the app?",
+      "a3": "You do. It's published under your Apple Developer account, with your name as the seller.",
+      "q4": "What happens if I cancel?",
+      "a4": "Your app stays on the App Store and keeps showing your website. You can't ship new versions or send push notifications until you subscribe again.",
+      "q5": "Do I need to change my website for Face ID sign-in?",
+      "a5": "No code changes. You upload one small file that we generate, and we check that it's in place.",
+      "q6": "Can I switch between monthly and yearly?",
+      "a6": "Yes, any time. The change applies from your next billing date."
     }
   },
   "errors": {
@@ -155,5 +449,27 @@
     "CSRF_ORIGIN_MISMATCH": "Your session looks invalid. Please reload the page and try again.",
     "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
     "UNKNOWN": "Something went wrong. Please try again."
+  },
+  "appHeader": {
+    "home": "Mobilio home",
+    "organization": "Organization",
+    "main": "Main",
+    "account": "Account"
+  },
+  "notFound": {
+    "homeLabel": "Mobilio home",
+    "title": "This page didn't make it into the app",
+    "body": "The link may be old or mistyped. Your apps and previews are safe.",
+    "projectsCta": "Go to my apps",
+    "homeCta": "Home page",
+    "phoneLabel": "Nothing here"
+  },
+  "previewExpired": {
+    "title": "This preview link no longer works",
+    "body": "The owner turned it off or made a new one. Ask them for the latest link.",
+    "createCta": "Make an app from your website",
+    "ownerPrompt": "Is this your app?",
+    "signIn": "Sign in",
+    "ownerSuffix": "to share a new link."
   }
 }

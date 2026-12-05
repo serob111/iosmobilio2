@@ -3,9 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import enMessages from '../messages/en.json';
 import ruMessages from '../messages/ru.json';
-import { extractUrl, readMailLines, resetRateLimitBuckets, waitForMail } from './helpers';
+import { E2E_API_ORIGIN, extractUrl, readMailLines, resetRateLimitBuckets, waitForMail } from './helpers';
 
-const API_BASE = 'http://localhost:3011';
+const API_BASE = E2E_API_ORIGIN;
 const ZIP_HEADER = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 
 type Locale = 'en' | 'ru';
@@ -62,9 +62,15 @@ async function runFullJourney(page: Page, locale: Locale): Promise<void> {
   const site = await startSite();
   try {
     // --- home -> enter the test site's url -> draft editor ---
+    // The landing page repeats the same "paste your site" form in the hero and again in
+    // the final CTA band (same copy, same translated button label, both equally real —
+    // not a case of one being a dead decorative duplicate). Scoped to #top (the hero) so
+    // this exercises one specific instance instead of hitting Playwright's strict-mode
+    // "which one?" ambiguity.
     await page.goto(localePath(locale, '/'));
-    await page.getByPlaceholder(t.home.urlPlaceholder).fill(`http://127.0.0.1:${site.port}/`);
-    await page.getByRole('button', { name: t.home.submit }).click();
+    const hero = page.locator('#top');
+    await hero.getByPlaceholder(t.home.urlPlaceholder).fill(`http://127.0.0.1:${site.port}/`);
+    await hero.getByRole('button', { name: t.home.submit }).click();
     await page.waitForURL('**/try');
 
     // --- change theme color + a tab's title ---
@@ -88,7 +94,7 @@ async function runFullJourney(page: Page, locale: Locale): Promise<void> {
     await page.waitForURL('**/login**');
     await page.getByPlaceholder('you@example.com').fill(email);
     await page.getByRole('button', { name: t.login.sendLink }).click();
-    await expect(page.getByText(t.login.sent)).toBeVisible();
+    await expect(page.getByText(t.login.checkEmailTitle)).toBeVisible();
 
     const signInMail = await waitForMail(email, '/api/auth/magic-link/verify', sinceSignIn);
     await resetRateLimitBuckets();
@@ -133,7 +139,7 @@ async function runFullJourney(page: Page, locale: Locale): Promise<void> {
     await page.goto(localePath(locale, '/login'));
     await page.getByPlaceholder('you@example.com').fill(email);
     await page.getByRole('button', { name: t.login.sendLink }).click();
-    await expect(page.getByText(t.login.sent)).toBeVisible();
+    await expect(page.getByText(t.login.checkEmailTitle)).toBeVisible();
 
     const secondSignInMail = await waitForMail(email, '/api/auth/magic-link/verify', sinceSecondSignIn);
     await resetRateLimitBuckets();

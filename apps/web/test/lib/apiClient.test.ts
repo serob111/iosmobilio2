@@ -8,6 +8,8 @@ import {
   createDraft,
   createDraftEditorPreviewLink,
   createDraftPreviewLink,
+  createOrganization,
+  createProject,
   createProjectEditorPreviewLink,
   createProjectPreviewLink,
   draftIconUrl,
@@ -84,6 +86,34 @@ describe('fetchMe', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('UNKNOWN');
     expect((error as ApiError).message).toBe('Request failed with status 500');
+  });
+});
+
+describe('createOrganization', () => {
+  it('posts the name with no segment key dropped by JSON.stringify when segment is omitted', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${API_BASE}/orgs`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ orgId: 'org-1', slug: 'acme' });
+      }),
+    );
+
+    await expect(createOrganization('Acme')).resolves.toEqual({ orgId: 'org-1', slug: 'acme' });
+    expect(body).toEqual({ name: 'Acme' });
+  });
+
+  it('posts the optional segment when given', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${API_BASE}/orgs`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ orgId: 'org-1', slug: 'acme' });
+      }),
+    );
+
+    await createOrganization('Acme', 'agency');
+    expect(body).toEqual({ name: 'Acme', segment: 'agency' });
   });
 });
 
@@ -260,6 +290,21 @@ describe('listProjects', () => {
     const rows = [{ id: 'p1', name: 'A', sourceUrl: 'https://a.example', createdAt: 'now', updatedAt: 'now' }];
     server.use(http.get(`${API_BASE}/orgs/org1/projects`, () => HttpResponse.json(rows)));
     await expect(listProjects('org1')).resolves.toEqual(rows);
+  });
+});
+
+describe('createProject', () => {
+  it('POSTs the website address to the selected organization', async () => {
+    let capturedBody: unknown;
+    server.use(
+      http.post(`${API_BASE}/orgs/org1/projects`, async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json({ id: 'project-1' }, { status: 201 });
+      }),
+    );
+
+    await expect(createProject('org1', 'example.com')).resolves.toEqual({ id: 'project-1' });
+    expect(capturedBody).toEqual({ url: 'example.com' });
   });
 });
 
