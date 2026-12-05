@@ -1,0 +1,101 @@
+name: Install rcodesign (apple-codesign)
+description: >
+  Downloads the pinned apple-codesign (rcodesign) x86_64-unknown-linux-musl release,
+  verifies the download against the release's own published checksum (and this action's
+  own pin of it), extracts it, caches it across runs, and exports
+  REPACKER_RCODESIGN_PATH/REPACKER_RCODESIGN_SHA256 (this repo's own test/bench env var
+  names — deliberately not RCODESIGN_*, which the real binary itself reads back as a
+  signing-profile config override and chokes on) for every later step in the same job.
+
+inputs:
+  version:
+    description: apple-codesign release version to install (the "apple-codesign/<version>" tag).
+    required: false
+    default: '0.29.0'
+  tarball_sha256:
+    description: >
+      Expected sha256 of the DOWNLOADED apple-codesign-<version>-x86_64-unknown-linux-musl.tar.gz
+      archive itself — NOT the extracted rcodesign binary's own hash, which is a
+      different value computed fresh below once the archive's integrity is confirmed.
+      Verified against https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/<version>/SHA256SUMS
+      (and independently via `sha256sum` on the actually-downloaded tarball) when this
+      pin was last updated — not fetched fresh on every run, so a compromised release
+      can't silently rewrite both the asset and its own checksum file together.
+    required: false
+    default: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+
+outputs:
+  rcodesign-path:
+    description: Absolute path to the installed rcodesign binary.
+    value: ${{ steps.export.outputs.path }}
+  rcodesign-sha256:
+    description: sha256 of the installed rcodesign binary itself (not the tarball).
+    value: ${{ steps.export.outputs.sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: Cache rcodesign binary
+      id: cache-rcodesign
+      uses: actions/cache@v4
+      with:
+        path: ${{ github.workspace }}/.rcodesign
+        key: rcodesign-${{ inputs.version }}-x86_64-unknown-linux-musl-${{ inputs.tarball_sha256 }}
+
+    - name: Download + verify rcodesign tarball, extract
+      if: steps.cache-rcodesign.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        RCODESIGN_VERSION: ${{ inputs.version }}
+        EXPECTED_TARBALL_SHA256: ${{ inputs.tarball_sha256 }}
+      run: |
+        set -euo pipefail
+        ASSET="apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        BASE_URL="https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/${RCODESIGN_VERSION}"
+
+        # Cross-check this action's pinned tarball hash against the release's own
+        # published checksum file — a mismatch here means either the pin is stale
+        # (version bump without updating it) or something upstream changed; either way,
+        # fail loudly instead of silently trusting a value that no longer matches
+        # what's published.
+        PUBLISHED_SHA256="$(curl -fsSL "${BASE_URL}/SHA256SUMS" | awk -v f="$ASSET" '$2==f{print $1}')"
+        if [ -z "$PUBLISHED_SHA256" ]; then
+          echo "::error::could not find $ASSET in ${BASE_URL}/SHA256SUMS"
+          exit 1
+        fi
+        if [ "$PUBLISHED_SHA256" != "$EXPECTED_TARBALL_SHA256" ]; then
+          echo "::error::pinned tarball sha256 ($EXPECTED_TARBALL_SHA256) no longer matches the release's own published checksum ($PUBLISHED_SHA256) for $ASSET — update the pin deliberately, don't just accept this"
+          exit 1
+        fi
+
+        mkdir -p "${{ github.workspace }}/.rcodesign"
+        cd "${{ github.workspace }}/.rcodesign"
+        curl -fsSL -o "$ASSET" "${BASE_URL}/${ASSET}"
+        ACTUAL_TARBALL_SHA256="$(sha256sum "$ASSET" | cut -d' ' -f1)"
+        if [ "$ACTUAL_TARBALL_SHA256" != "$EXPECTED_TARBALL_SHA256" ]; then
+          echo "::error::downloaded $ASSET sha256 ($ACTUAL_TARBALL_SHA256) does not match the pinned/published value ($EXPECTED_TARBALL_SHA256)"
+          exit 1
+        fi
+
+        tar xzf "$ASSET" --strip-components=1
+        chmod +x rcodesign
+        rm -f "$ASSET"
+
+    - name: Export rcodesign env vars
+      id: export
+      shell: bash
+      run: |
+        set -euo pipefail
+        BIN="${{ github.workspace }}/.rcodesign/rcodesign"
+        # The tarball's own integrity was already verified above (three ways) before
+        # extraction — this binary's hash is simply computed fresh from those
+        # already-trusted bytes, not checked against a second hardcoded pin (the
+        # archive's sha256 and the extracted binary's sha256 are different values;
+        # pinning only the archive's, and deriving the binary's from it, avoids having
+        # to keep two separate hashes in sync by hand).
+        SHA256="$(sha256sum "$BIN" | cut -d' ' -f1)"
+        echo "REPACKER_RCODESIGN_PATH=$BIN" >> "$GITHUB_ENV"
+        echo "REPACKER_RCODESIGN_SHA256=$SHA256" >> "$GITHUB_ENV"
+        echo "path=$BIN" >> "$GITHUB_OUTPUT"
+        echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+        "$BIN" --version

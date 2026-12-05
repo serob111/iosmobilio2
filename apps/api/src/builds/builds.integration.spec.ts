@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { http, HttpResponse } from 'msw';
 import { Redis } from 'ioredis';
+import { uuidv7 } from 'uuidv7';
 import { server } from '../../test/mocks/server.js';
 import { createApp } from '../create-app.js';
 import { FakeRunner } from './fake-runner.js';
@@ -236,6 +237,13 @@ describe.skipIf(!hasLiveServices)(
           .set('Cookie', cookie)
           .expect(200);
         expect(getBuildRes.body.status).toBe('done');
+        // kind/stepTimings are both real response fields now (web progress UI) — this
+        // build went through the GitHub/fake runner's own upload flow, never the
+        // repack job, so stepTimings genuinely stays null throughout (only
+        // processRepackJob ever writes it); kind still defaults to 'adhoc' regardless
+        // of which runner actually handled it.
+        expect(getBuildRes.body.kind).toBe('adhoc');
+        expect(getBuildRes.body.stepTimings).toBeNull();
 
         // The token is cleared on the done transition — the exact same bearer token
         // no longer resolves to anything, not even a stale-state error.
@@ -252,6 +260,37 @@ describe.skipIf(!hasLiveServices)(
         expect(fetched.status).toBe(200);
         const bytes = Buffer.from(await fetched.arrayBuffer());
         expect(bytes.equals(zip)).toBe(true);
+
+        // The public install.ipa route — no Cookie at all, same as a real device would
+        // see it — needs only ipaKey+status='done', not shortVersion, so it works for
+        // this build (which went through the GitHub/fake runner's upload path, which
+        // never sets shortVersion — that's a repack-job-only field). Proves the
+        // builds_install_select/projects_install_select RLS wiring (packages/db) and
+        // the public route itself work end to end, against the real build this test
+        // already produced.
+        const publicIpaRedirect = await request(app.getHttpServer())
+          .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildId}/install.ipa`)
+          .redirects(0);
+        expect(publicIpaRedirect.status).toBe(302);
+        const publicFetched = await fetch(publicIpaRedirect.headers.location as string);
+        expect(Buffer.from(await publicFetched.arrayBuffer()).equals(zip)).toBe(true);
+
+        // manifest.plist additionally needs shortVersion, which this build never got
+        // (only processRepackJob sets it) — confirms the endpoint correctly refuses
+        // rather than serving a manifest with a blank/wrong version.
+        const manifestRes = await request(app.getHttpServer()).get(
+          `/orgs/${orgId}/projects/${projectId}/builds/${buildId}/manifest.plist`,
+        );
+        expect(manifestRes.status).toBe(404);
+        expect(manifestRes.body.error.code).toBe('IPA_NOT_READY');
+
+        // Wrong project id in the path (but a real build id) — must 404, not leak the
+        // manifest for a mismatched path.
+        const wrongProjectManifest = await request(app.getHttpServer()).get(
+          `/orgs/${orgId}/projects/${uuidv7()}/builds/${buildId}/manifest.plist`,
+        );
+        expect(wrongProjectManifest.status).toBe(404);
+        expect(wrongProjectManifest.body.error.code).toBe('NOT_FOUND');
 
         // The active-build slot is free again now that this one is done.
         const secondBuild = await request(app.getHttpServer())
@@ -349,6 +388,149 @@ describe.skipIf(!hasLiveServices)(
         .set(...bearer(rawToken))
         .send({ error: 'retry' });
       expect(deadTokenRes.status).toBe(404);
+    });
+
+    it('reports step_timings incrementally via the runner callback, and ignores a late report after the build is done', async () => {
+      const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-builds-progress-${Date.now()}@example.com`);
+      const { buildId, rawToken } = await createBuildAndGetToken(cookie, orgId, projectId);
+
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/start`)
+        .set(...bearer(rawToken))
+        .send({ runId: 1, runUrl: 'https://example.com/run/1' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/progress`)
+        .set(...bearer(rawToken))
+        .send({ stepTimings: [{ step: 'fetchActiveBase', durationMs: 12 }] })
+        .expect(201);
+
+      const midFlightRes = await request(app.getHttpServer())
+        .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildId}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(midFlightRes.body.stepTimings).toEqual([{ step: 'fetchActiveBase', durationMs: 12 }]);
+
+      const zip = Buffer.concat([ZIP_HEADER, Buffer.from('progress test ipa contents')]);
+      await request(app.getHttpServer())
+        .post(`/builds/${buildId}/ipa`)
+        .set(...bearer(rawToken))
+        .set('Content-Type', 'application/octet-stream')
+        .send(zip)
+        .expect(201);
+
+      // The token is cleared once the build is done (same as every other runner
+      // callback) — a late progress report against it is 404 BUILD_NOT_FOUND, not a
+      // silent no-op that could otherwise look like it succeeded.
+      const lateRes = await request(app.getHttpServer())
+        .post(`/builds/${buildId}/progress`)
+        .set(...bearer(rawToken))
+        .send({ stepTimings: [{ step: 'uploadIpa', durationMs: 99 }] });
+      expect(lateRes.status).toBe(404);
+
+      const finalRes = await request(app.getHttpServer())
+        .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildId}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(finalRes.body.status).toBe('done');
+      expect(finalRes.body.stepTimings).toEqual([{ step: 'fetchActiveBase', durationMs: 12 }]);
+    });
+
+    describe('/builds/:id/progress auth boundary', () => {
+      // Same BuildRunnerGuard every other runner endpoint (/start, /ipa, /fail) already
+      // uses — identity comes entirely from the Authorization: Bearer <buildToken>
+      // header, with a constant-time comparison against that build's own token_hash
+      // (build-runner.guard.ts). Deliberately 404 BUILD_NOT_FOUND for every failure
+      // mode below, never 401/403: the guard's own doc comment explains why — "not
+      // found, expired, and wrong-status all collapse into the exact same 404...
+      // nothing here should let a caller learn anything about a build it doesn't
+      // already hold a live token for." Distinguishing 401 (no credential) from 403
+      // (wrong credential) would itself leak whether a given build id exists.
+
+      it('no Authorization header at all → 404, not 401', async () => {
+        const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-progress-no-token-${Date.now()}@example.com`);
+        const { buildId } = await createBuildAndGetToken(cookie, orgId, projectId);
+
+        const res = await request(app.getHttpServer())
+          .post(`/builds/${buildId}/progress`)
+          .send({ stepTimings: [{ step: 'fetchActiveBase', durationMs: 1 }] });
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('BUILD_NOT_FOUND');
+      });
+
+      it("a session cookie alone (no bearer token) is rejected — a signed-in user can't report progress on their own build via their session", async () => {
+        const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-progress-session-only-${Date.now()}@example.com`);
+        const { buildId } = await createBuildAndGetToken(cookie, orgId, projectId);
+
+        const res = await request(app.getHttpServer())
+          .post(`/builds/${buildId}/progress`)
+          .set('Cookie', cookie)
+          .send({ stepTimings: [{ step: 'fetchActiveBase', durationMs: 1 }] });
+        expect(res.status).toBe(404);
+        expect(res.body.error.code).toBe('BUILD_NOT_FOUND');
+      });
+
+      it("a different build's own (valid, live) token can only ever affect ITS OWN build, never the one named in the URL — the :id path segment isn't part of the auth check at all, same as start/ipa/fail", async () => {
+        const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-progress-cross-build-${Date.now()}@example.com`);
+        const { buildId: buildAId } = await createBuildAndGetToken(cookie, orgId, projectId);
+        // A second build needs its own project (one-active-build-per-project), but can
+        // reuse the same org/cookie — only the token identity under test here matters.
+        const projectBRes = await request(app.getHttpServer())
+          .post(`/orgs/${orgId}/projects`)
+          .set('Cookie', cookie)
+          .send({ url: 'https://builds-itest.example/' })
+          .expect(201);
+        const projectBId = (projectBRes.body as { id: string }).id;
+        const { buildId: buildBId, rawToken: tokenB } = await createBuildAndGetToken(cookie, orgId, projectBId);
+        await request(app.getHttpServer())
+          .post(`/builds/${buildBId}/start`)
+          .set(...bearer(tokenB))
+          .send({ runId: 1, runUrl: 'https://example.com/run/1' })
+          .expect(201);
+
+        // Posting to build A's URL with build B's token does NOT touch build A at all —
+        // BuildRunnerGuard resolves identity entirely from the token (runInBuildContext
+        // looks the row up BY TOKEN, not by this :id), so the request transparently
+        // lands on build B, the only build this token actually resolves to, regardless
+        // of what :id appears in the URL.
+        await request(app.getHttpServer())
+          .post(`/builds/${buildAId}/progress`)
+          .set(...bearer(tokenB))
+          .send({ stepTimings: [{ step: 'fetchActiveBase', durationMs: 1 }] })
+          .expect(201);
+
+        const buildARes = await request(app.getHttpServer())
+          .get(`/orgs/${orgId}/projects/${projectId}/builds/${buildAId}`)
+          .set('Cookie', cookie)
+          .expect(200);
+        expect(buildARes.body.stepTimings).toBeNull();
+
+        const buildBRes = await request(app.getHttpServer())
+          .get(`/orgs/${orgId}/projects/${projectBId}/builds/${buildBId}`)
+          .set('Cookie', cookie)
+          .expect(200);
+        expect(buildBRes.body.stepTimings).toEqual([{ step: 'fetchActiveBase', durationMs: 1 }]);
+      });
+
+      it('rejects a malformed stepTimings shape (not an array, or missing step/durationMs) with 400 VALIDATION_ERROR', async () => {
+        const { cookie, orgId, projectId } = await setupOrgAndProject(`itest-progress-malformed-${Date.now()}@example.com`);
+        const { buildId, rawToken } = await createBuildAndGetToken(cookie, orgId, projectId);
+
+        const notAnArray = await request(app.getHttpServer())
+          .post(`/builds/${buildId}/progress`)
+          .set(...bearer(rawToken))
+          .send({ stepTimings: 'not-an-array' });
+        expect(notAnArray.status).toBe(400);
+        expect(notAnArray.body.error.code).toBe('VALIDATION_ERROR');
+
+        const missingDurationMs = await request(app.getHttpServer())
+          .post(`/builds/${buildId}/progress`)
+          .set(...bearer(rawToken))
+          .send({ stepTimings: [{ step: 'fetchActiveBase' }] });
+        expect(missingDurationMs.status).toBe(400);
+        expect(missingDurationMs.body.error.code).toBe('VALIDATION_ERROR');
+      });
     });
 
     it('rejects an .ipa upload attempted before start (still queued) with 409 INVALID_BUILD_STATE', async () => {

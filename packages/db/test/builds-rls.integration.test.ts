@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { createDb } from '../src/client';
-import { runInTenantContext, runInBuildContext, getTenantDb } from '../src/tenant-context';
+import { runInTenantContext, runInBuildContext, runInWorkerBuildContext, runInInstallLookupContext, getTenantDb } from '../src/tenant-context';
 import { organizations, memberships, invitations, users, projects, builds } from '../src/schema';
 
 // See packages/db/test/tenant-context.integration.test.ts for why this skips locally
@@ -65,21 +65,24 @@ describe.skipIf(!hasLiveDb)('builds RLS (live Postgres)', () => {
   beforeEach(async () => {
     // Every test in this file inserts a 'queued' build for the same projectAId — the
     // partial unique index (one active build per project) means a leftover row from a
-    // previous test would spuriously trip it in the next one.
-    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(builds));
+    // previous test would spuriously trip it in the next one. Explicit org_id condition
+    // (not a bare delete(builds)) so this can never reach another test file's rows
+    // regardless of which RLS policies happen to apply to mobilio_migrator.
+    await runInTenantContext(migrator.db, { orgId: orgAId, userId }, () => getTenantDb().delete(builds).where(eq(builds.orgId, orgAId)));
   });
 
   afterAll(async () => {
     await runInTenantContext(migrator.db, { orgId: orgAId, userId }, async () => {
-      await getTenantDb().delete(invitations);
-      await getTenantDb().delete(projects);
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(invitations).where(eq(invitations.orgId, orgAId));
+      await getTenantDb().delete(projects).where(eq(projects.orgId, orgAId));
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgAId));
     });
     await runInTenantContext(migrator.db, { orgId: orgBId, userId }, async () => {
-      await getTenantDb().delete(memberships);
+      await getTenantDb().delete(memberships).where(eq(memberships.orgId, orgBId));
     });
-    await migrator.db.delete(organizations);
-    await migrator.db.delete(users);
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgAId));
+    await migrator.db.delete(organizations).where(eq(organizations.id, orgBId));
+    await migrator.db.delete(users).where(eq(users.id, userId));
     await migrator.pool.end();
     await app.pool.end();
   });
@@ -305,6 +308,127 @@ describe.skipIf(!hasLiveDb)('builds RLS (live Postgres)', () => {
   it('a direct query outside any context sees zero builds (fail closed)', async () => {
     await insertBuild();
     const seen = await app.db.select().from(builds);
+    expect(seen).toHaveLength(0);
+  });
+
+  it("runInWorkerBuildContext can also read the build's own project (projects_worker_access), but not a different project in the same org", async () => {
+    const buildId = await insertBuild();
+
+    const seenOwnProject = await runInWorkerBuildContext(app.db, buildId, () =>
+      getTenantDb().select().from(projects).where(eq(projects.id, projectAId)),
+    );
+    expect(seenOwnProject).toHaveLength(1);
+
+    const seenOtherProject = await runInWorkerBuildContext(app.db, buildId, () =>
+      getTenantDb().select().from(projects).where(eq(projects.id, projectA2Id)),
+    );
+    expect(seenOtherProject).toHaveLength(0);
+  });
+
+  it('runInWorkerBuildContext finds a build by its raw id alone — no token, no org_id needed', async () => {
+    const buildId = await insertBuild();
+
+    const result = await runInWorkerBuildContext(app.db, buildId, async (build) => {
+      expect(build.id).toBe(buildId);
+      expect(build.orgId).toBe(orgAId);
+      return build.status;
+    });
+
+    expect(result).toBe('queued');
+  });
+
+  it('runInWorkerBuildContext can update the one build it looked up (status/step_timings/ipaKey)', async () => {
+    const buildId = await insertBuild();
+
+    const updated = await runInWorkerBuildContext(app.db, buildId, () =>
+      getTenantDb()
+        .update(builds)
+        .set({ status: 'done', stepTimings: [{ step: 'repack', durationMs: 42 }], ipaKey: 'orgs/x/builds/y/app.ipa' })
+        .where(eq(builds.id, buildId))
+        .returning(),
+    );
+
+    expect(updated).toHaveLength(1);
+    expect(updated![0]!.status).toBe('done');
+    expect(updated![0]!.stepTimings).toEqual([{ step: 'repack', durationMs: 42 }]);
+  });
+
+  it("runInWorkerBuildContext does NOT see a different build, even in the same project/org — it's scoped to exactly the one id looked up", async () => {
+    const buildId = await insertBuild();
+    const otherBuildId = uuidv7();
+
+    const seenOther = await runInWorkerBuildContext(app.db, buildId, () =>
+      getTenantDb().select().from(builds).where(eq(builds.id, otherBuildId)),
+    );
+    expect(seenOther).toHaveLength(0);
+
+    const seenAll = await runInWorkerBuildContext(app.db, buildId, () => getTenantDb().select().from(builds));
+    expect(seenAll).toHaveLength(1);
+    expect(seenAll![0]!.id).toBe(buildId);
+  });
+
+  it('runInWorkerBuildContext does NOT see memberships/invitations/organizations — it never sets app.org_id', async () => {
+    const buildId = await insertBuild();
+
+    const seenMemberships = await runInWorkerBuildContext(app.db, buildId, () => getTenantDb().select().from(memberships));
+    expect(seenMemberships).toHaveLength(0);
+
+    const seenOrgs = await runInWorkerBuildContext(app.db, buildId, () => getTenantDb().select().from(organizations));
+    expect(seenOrgs).toHaveLength(0);
+  });
+
+  it('runInWorkerBuildContext returns undefined for a build id that does not exist', async () => {
+    const result = await runInWorkerBuildContext(app.db, uuidv7(), async () => 'should not run');
+    expect(result).toBeUndefined();
+  });
+
+  it('a direct query outside any context sees zero builds even by raw id (fail closed) — app.worker_build_id must actually be set', async () => {
+    const buildId = await insertBuild();
+    const seen = await app.db.select().from(builds).where(eq(builds.id, buildId));
+    expect(seen).toHaveLength(0);
+  });
+
+  it('runInInstallLookupContext finds a build by its raw id and can also read its own project (projects_install_select)', async () => {
+    const buildId = await insertBuild();
+
+    const result = await runInInstallLookupContext(app.db, buildId, async (build) => {
+      expect(build.id).toBe(buildId);
+      const [project] = await getTenantDb().select().from(projects).where(eq(projects.id, build.projectId));
+      return project;
+    });
+
+    expect(result?.id).toBe(projectAId);
+  });
+
+  it('runInInstallLookupContext does NOT see a different project, even in the same org', async () => {
+    const buildId = await insertBuild();
+    const seenOther = await runInInstallLookupContext(app.db, buildId, () =>
+      getTenantDb().select().from(projects).where(eq(projects.id, projectA2Id)),
+    );
+    expect(seenOther).toHaveLength(0);
+  });
+
+  it('runInInstallLookupContext grants SELECT only — an UPDATE through it affects 0 rows, unlike runInWorkerBuildContext', async () => {
+    const buildId = await insertBuild();
+
+    const updated = await runInInstallLookupContext(app.db, buildId, () =>
+      getTenantDb().update(builds).set({ status: 'failed', error: 'should never apply' }).where(eq(builds.id, buildId)).returning(),
+    );
+    expect(updated).toHaveLength(0);
+
+    // Confirm it's truly unaffected, not just that the UPDATE's own WHERE missed it.
+    const stillQueued = await runInInstallLookupContext(app.db, buildId, async (build) => build.status);
+    expect(stillQueued).toBe('queued');
+  });
+
+  it('runInInstallLookupContext returns undefined for a build id that does not exist', async () => {
+    const result = await runInInstallLookupContext(app.db, uuidv7(), async () => 'should not run');
+    expect(result).toBeUndefined();
+  });
+
+  it('a direct query outside any context sees zero builds even under the install GUC name (fail closed) — app.install_build_id must actually be set', async () => {
+    const buildId = await insertBuild();
+    const seen = await app.db.select().from(builds).where(eq(builds.id, buildId));
     expect(seen).toHaveLength(0);
   });
 

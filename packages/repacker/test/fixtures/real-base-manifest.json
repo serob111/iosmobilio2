@@ -1,0 +1,55 @@
+{
+  "releaseTag": "shell-fixture-real-v1",
+  "assetName": "base.ipa",
+  "shellVersion": "2026.11.20-test5",
+  "gitSha": "62ac0ca03ae45d28813f397ed4968004f921b0af",
+  "xcodeVersion": "Xcode 26.6",
+  "sha256": "4d34b27d30912a51c18eba35b382b466567c3b9149232f37e8b04a7867aaaee9",
+  "nestedBundles": [
+    "ExpoModulesJSI.framework",
+    "hermesvm.framework",
+    "ExpoFont.framework",
+    "ExpoModulesCore.framework",
+    "React.framework",
+    "ReactNativeDependencies.framework",
+    "ExpoModulesWorklets.framework",
+    "ExpoFileSystem.framework"
+  ],
+  "checks": [
+    {
+      "name": "info-plist-icon-keys",
+      "passed": true,
+      "detail": "CFBundleIconName present=false, CFBundleIcons=[AppIcon60x60@2x.png, AppIcon60x60@3x.png], CFBundleIcons~ipad=[AppIcon60x60@2x.png, AppIcon60x60@3x.png, AppIcon76x76@2x~ipad.png, AppIcon83.5x83.5@2x~ipad.png]"
+    },
+    {
+      "name": "icon-size-AppIcon60x60@2x.png",
+      "passed": true,
+      "detail": "expected 120x120, got 120x120"
+    },
+    {
+      "name": "icon-size-AppIcon60x60@3x.png",
+      "passed": true,
+      "detail": "expected 180x180, got 180x180"
+    },
+    {
+      "name": "icon-size-AppIcon76x76@2x~ipad.png",
+      "passed": true,
+      "detail": "expected 152x152, got 152x152"
+    },
+    {
+      "name": "icon-size-AppIcon83.5x83.5@2x~ipad.png",
+      "passed": true,
+      "detail": "expected 167x167, got 167x167"
+    },
+    {
+      "name": "mobilio-bundle-resources",
+      "passed": true,
+      "detail": "mobilio/config.json and mobilio/splash.png both present"
+    },
+    {
+      "name": "binary-executable",
+      "passed": true,
+      "detail": "MobilioShell is executable"
+    }
+  ]
+}

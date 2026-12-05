@@ -11,7 +11,10 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@mobilio/apple": "*",
+    "@mobilio/config": "*",
     "@mobilio/db": "*",
+    "@mobilio/repacker": "*",
     "@mobilio/storage": "*",
     "@sentry/node": "^11.8.0",
     "bullmq": "^6.1.0",
@@ -23,6 +26,8 @@
     "@types/node": "^22.17.1",
     "@vitest/coverage-v8": "^2.1.4",
     "eslint": "^10.12.0",
+    "plist": "^5.1.2",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.71.2",

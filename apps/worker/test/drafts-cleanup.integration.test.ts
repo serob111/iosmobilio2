@@ -7,9 +7,9 @@ import { createObjectStorageFromEnv, draftIconKey } from '@mobilio/storage';
 import { cleanupExpiredDrafts } from '../src/drafts-cleanup';
 
 // Same REQUIRE_LIVE_SERVICES convention as test/integration.redis.test.ts — this file
-// additionally needs a real Postgres (both mobilio_app and mobilio_migrator — an
-// already-expired fixture row can only be inserted by bypassing RLS, see
-// insertExpiredDirectly below) and MinIO/S3, since the cleanup job touches both.
+// additionally needs a real Postgres (both mobilio_app and mobilio_migrator, the
+// latter for direct cleanup-verification reads) and MinIO/S3, since the cleanup job
+// touches both.
 const hasLiveServices =
   Boolean(process.env.DATABASE_URL) &&
   Boolean(process.env.MIGRATOR_DATABASE_URL) &&
@@ -25,26 +25,26 @@ if (!hasLiveServices && process.env.REQUIRE_LIVE_SERVICES === 'true') {
 
 describe.skipIf(!hasLiveServices)('drafts cleanup (live Postgres + Redis + MinIO)', () => {
   /**
-   * drafts_token_access's WITH CHECK now requires expires_at > now() (see
-   * packages/db/migrations/0007_drafts_rls_fix.sql), so an already-expired row can't be
-   * created through the normal, token-scoped app-role insert path at all — only by
-   * bypassing RLS entirely, which only mobilio_migrator (the table owner) can do.
+   * drafts_token_access's WITH CHECK requires expires_at > now() on insert, for every
+   * role including mobilio_migrator — and migration 0031 narrowed drafts_cleanup
+   * (mobilio_migrator's own cleanup-job policy) to SELECT+DELETE only, closing what
+   * used to be an INSERT bypass via its old FOR ALL grant. No bypass needed to produce
+   * an already-expired fixture row, though: insert through the normal token-scoped
+   * path with an expiry a few hundred ms out (satisfies the WITH CHECK at insert time),
+   * then wait past it — genuinely expired by the time the caller uses it.
    */
-  async function insertExpiredDirectly(
-    migratorDb: ReturnType<typeof createDb>['db'],
-    id: string,
-    tokenHash: string,
-  ): Promise<void> {
-    await migratorDb.insert(schema.drafts).values({
-      id,
-      name: 'Expired',
-      sourceUrl: 'https://x.example/',
-      config: {},
-      tokenHash,
-      // 30s margin, not 1s — comfortably outlasts ordinary host/container clock skew
-      // (e.g. right after a Docker Desktop/WSL2 restart) so this doesn't flake.
-      expiresAt: new Date(Date.now() - 30_000),
-    });
+  async function insertExpiredDirectly(appDb: ReturnType<typeof createDb>['db'], id: string, tokenHash: string): Promise<void> {
+    await runInTokenLookupContext(appDb, tokenHash, () =>
+      getTenantDb().insert(schema.drafts).values({
+        id,
+        name: 'Expired',
+        sourceUrl: 'https://x.example/',
+        config: {},
+        tokenHash,
+        expiresAt: new Date(Date.now() + 200),
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
 
   it('deletes an expired draft row and its icon object, leaving an unexpired one untouched', async () => {
@@ -58,7 +58,7 @@ describe.skipIf(!hasLiveServices)('drafts cleanup (live Postgres + Redis + MinIO
     const liveTokenHash = `worker-itest-${randomUUID()}`;
 
     try {
-      await insertExpiredDirectly(migrator.db, expiredId, expiredTokenHash);
+      await insertExpiredDirectly(db, expiredId, expiredTokenHash);
       await runInTokenLookupContext(db, liveTokenHash, () =>
         getTenantDb().insert(schema.drafts).values({
           id: liveId,
