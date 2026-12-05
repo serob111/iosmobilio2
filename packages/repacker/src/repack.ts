@@ -1,6 +1,5 @@
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ProjectConfig } from '@mobilio/config';
 import { createZip } from './archive.js';
 import { assertBaseChecksum } from './checksum.js';
 import { validateProjectConfig, writeConfigJson } from './config-bundle.js';
@@ -9,6 +8,7 @@ import { RepackError } from './errors.js';
 import { extractZip } from './extract.js';
 import { generateIcons } from './icons.js';
 import { applyClientIdentity, readInfoPlist, writeInfoPlist } from './info-plist.js';
+import { applyPermissionStrings, resolveAssociatedDomains, resolvePermissionStrings, writePermissionLocalizations } from './permissions.js';
 import { embedProvisioningProfile } from './provisioning.js';
 import type { RcodesignConfig, SigningCredentials } from './sign.js';
 import { signBundle, verifyBundle } from './sign.js';
@@ -81,11 +81,6 @@ async function findAppDir(extractDir: string): Promise<string> {
   return join(payloadDir, appName);
 }
 
-/** applinks: per-domain associated domains only when the client has deep links enabled — see entitlements.ts's own EntitlementsInput doc comment. */
-function resolveAssociatedDomains(config: ProjectConfig): string[] {
-  return config.features.deepLinks ? config.allowedDomains : [];
-}
-
 /**
  * Wires every repacker module into the full base-.ipa-to-signed-.ipa pipeline:
  * checksum the base, extract, edit identity/icons/splash/config/entitlements/profile,
@@ -120,6 +115,14 @@ export async function repack(input: RepackInput): Promise<RepackResult> {
     await writeInfoPlist(infoPlistPath, next);
   });
 
+  await timed(timings, 'permissions', async () => {
+    const permissionStrings = resolvePermissionStrings(config.features);
+    const plist = await readInfoPlist(infoPlistPath);
+    const next = applyPermissionStrings(plist, permissionStrings);
+    await writeInfoPlist(infoPlistPath, next);
+    await writePermissionLocalizations(appDir, permissionStrings);
+  });
+
   await timed(timings, 'icons', () => generateIcons(input.iconPng1024, appDir, config.theme.background));
 
   if (input.splashPng) {
@@ -130,10 +133,12 @@ export async function repack(input: RepackInput): Promise<RepackResult> {
 
   const entitlementsPath = join(input.workDir, 'entitlements.plist');
   await timed(timings, 'entitlements', async () => {
+    const { applinksDomains, webcredentialsDomains } = resolveAssociatedDomains(config);
     const entitlements = buildEntitlements({
       teamId: input.teamId,
       bundleId: input.bundleId,
-      associatedDomains: resolveAssociatedDomains(config),
+      applinksDomains,
+      webcredentialsDomains,
     });
     await writeEntitlements(entitlementsPath, entitlements);
   });
