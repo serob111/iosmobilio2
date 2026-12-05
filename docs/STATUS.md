@@ -93,6 +93,35 @@ pre-built shell `.ipa` — unzip, patch Info.plist/config/icon/splash, re-sign w
   [run 46481753328](https://github.com/serob111/iosmobilio2/actions/runs/46481753328) —
   `build` ✅, `bench-repack` ✅. Confirmed again on the very next (docs-only) push:
   [run 46483018806](https://github.com/serob111/iosmobilio2/actions/runs/46483018806).
+- **bench-repack now gates both Фаза 6 budgets on a real base.ipa, not just the
+  synthetic fixture.** A real, macOS-compiled `apps/shell` base from an actual
+  `build-shell-base.yml` run (`2026.11.20-test5`, Xcode 26.6, 10.9 MiB, 9 signed
+  binaries — 1 main executable `MobilioShell` + 8 frameworks) is published as the
+  [`shell-fixture-real-v1`](https://github.com/serob111/iosmobilio2/releases/tag/shell-fixture-real-v1)
+  GitHub Release asset (sha256 `4d34b27d30912a51c18eba35b382b466567c3b9149232f37e8b04a7867aaaee9`,
+  pinned in `packages/repacker/test/fixtures/real-base-manifest.json`).
+  `.github/scripts/fetch-real-base-ipa.mjs` downloads and re-verifies it in CI before
+  two new real-base runs (`bench:repack:real`,
+  `apps/worker/test/repack-pipeline-real-base.bench.test.ts`) — these are the runs
+  each budget is actually gated on now (`REQUIRE_REAL_BASE=true`/`CI=true` hard-fails
+  a missing real base instead of silently skipping); the synthetic-fixture runs stay
+  as a fast smoke check alongside them.
+
+  Real numbers from a real CI run against the real base
+  ([run a8ccefe](https://github.com/serob111/iosmobilio2/actions/runs/47537461654),
+  `build` ✅, `bench-repack` ✅):
+  - `bench:repack:real` (repack()'s own work): **p50 1717ms / p95 1741ms** vs. a
+    ≤60s budget — per-step p50/p95 (ms): checksum 11.6/17.9, validateConfig 0.9/2.3,
+    extract 242.1/271.2, identity 1.3/5.0, icons 32.2/34.3, config 0.4/0.5,
+    entitlements 1.7/4.3, provisioningProfile 0.2/0.2, **sign 446.6/456.0**,
+    verify 51.4/58.6, **archive 914.1/940.8** (sign+archive dominate, as expected
+    with 9 real binaries and a 10.9 MiB zip vs. the synthetic fixture's one).
+  - `repack-pipeline-real-base.bench.test.ts` (creation → `done`, full HTTP+queue
+    path): **p50 2072ms / p95 2607ms** vs. a ≤120s budget.
+
+  Both still >20x under budget against the real base (vs. ~100-260x against the
+  synthetic one) — comfortably inside the <2-minute target, now proven against
+  something with real size and real per-framework signing cost, not a ~1KB stub.
 - `drafts_cleanup`/`preview_links_cleanup` (the other two migrator-cleanup policies the
   `builds_watchdog` audit flagged as also broader than their function needed) narrowed
   to SELECT+DELETE the same way; the one test that relied on the removed INSERT grant
@@ -115,11 +144,16 @@ below) — this is the only thing left that genuinely can't be done from a sandb
 everything else (including real signing and the real BullMQ/API/S3 pipeline) is now
 verified for real, not mocked or assumed.
 
-## Parallel branch: design-web
+## Parallel branch: design-web — merged
 
-`design-web` tracks vérstka (layout/markup) of "часть A" against the Vivid design exports in
-`docs/design` (sourced from `mobilio-design-docs/`) — independent of the repack work above,
-merges separately when ready.
+`design-web` tracked vérstka (layout/markup) of "часть A" against the Vivid design exports in
+`docs/design` (sourced from `mobilio-design-docs/`) — developed independently of the repack
+work above. Merged into `stage-3` via
+[PR #5](https://github.com/serob111/iosmobilio2/pull/5) (`3801f07`); its own
+`organizations.segment` migration was renumbered from `0030` to `0032` during that merge
+to resolve a clash with stage-3's own `0030`/`0031` (`6ed5869`) — re-verified afterward on a
+clean database: all 33 migrations (`0000`–`0032`) apply in order with no errors, and a
+second `db:migrate` run against the same database is a clean no-op (idempotent).
 
 ## Plan, in order
 
