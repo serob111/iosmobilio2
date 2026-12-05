@@ -171,11 +171,14 @@ the screen itself.
 Phases (see the phase kickoff prompt for full detail):
 1. **Schema + infrastructure** — `config.features` shape for every feature above, a
    shared feature-id list reused by both `packages/config`'s `ProjectConfigSchema` and
-   `plans.ts` (one test asserting they can't drift apart), minimum iOS version decision,
-   repack's permission-string/entitlement wiring per enabled feature,
-   `PrivacyInfo.xcprivacy`, shell i18n (en default, ru only on a Russian device), and a
-   `ConfigSource` interface (`BundledConfigSource` now, `RemoteConfigSource` stubbed for
-   the future Mobilio Preview capability-slug flow).
+   `plans.ts` (one test asserting they can't drift apart), minimum iOS version decision
+   ([[2026-12-05-min-ios-version-https-callback-gate]]), repack's permission-string/
+   entitlement wiring per enabled feature, `PrivacyInfo.xcprivacy`, shell i18n (en
+   default, ru only on a Russian device), and a `ConfigSource` interface
+   (`BundledConfigSource` now, `RemoteConfigSource` stubbed for the future Mobilio
+   Preview capability-slug flow — see
+   [[2026-12-05-mobilio-preview-appstore-review-requirements]] for why that flow and
+   this stage's native features both matter for Mobilio Preview's own App Review).
 2. **Face ID + sign-in** — local Face ID lock, `webcredentials` Face ID sign-in (AASA
    endpoint + live verification against the client's site), social sign-in via
    `ASWebAuthenticationSession` with an https callback.

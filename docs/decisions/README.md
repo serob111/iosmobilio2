@@ -21,3 +21,5 @@ together.
 - [[2026-11-30-pricing-approved]] — pricing approved: monthly+annual tiers, Test on iPhone credited, turnkey publish fee. Supersedes the proposal above.
 - [[2026-11-30-shell-base-native-features-list]] — base-shell native features list (Face ID, social sign-in, scanner, camera, geolocation, review prompt, quick actions, analytics); purchases/ads deferred.
 - [[2026-11-30-preview-right-after-shell-and-prod]] — Mobilio Preview moves up right after shell + prod infra, to dogfood App Store review before any client's app.
+- [[2026-12-05-min-ios-version-https-callback-gate]] — minimum iOS 15.1; social sign-in's https-callback gated to 17.4+, Safari fallback below that.
+- [[2026-12-05-mobilio-preview-appstore-review-requirements]] — Mobilio Preview ships on Mobilio's own Apple account; review strategy for guidelines 4.7, 1.2, 4.2.
