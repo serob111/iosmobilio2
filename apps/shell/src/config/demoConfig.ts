@@ -1,4 +1,4 @@
-import type { ProjectConfig } from '@mobilio/config';
+import { DEFAULT_FEATURES, type ProjectConfig } from '@mobilio/config';
 
 /** Used in Expo Go / web preview when no `?project=` id is present or it can't be loaded. */
 export const demoConfig: ProjectConfig = {
@@ -26,7 +26,7 @@ export const demoConfig: ProjectConfig = {
       mapUrl: 'https://maps.google.com',
     },
   },
-  features: { offline: true, share: true, deepLinks: false, pullToRefresh: true, push: false },
+  features: DEFAULT_FEATURES,
   allowedDomains: ['example.com'],
   trial: true,
 };

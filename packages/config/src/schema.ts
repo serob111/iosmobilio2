@@ -1,4 +1,15 @@
 import { z } from 'zod';
+import {
+  AnalyticsFeatureSchema,
+  CameraUploadsFeatureSchema,
+  FaceIdLockFeatureSchema,
+  FaceIdSignInFeatureSchema,
+  LocationFeatureSchema,
+  QuickActionsFeatureSchema,
+  RatingPromptFeatureSchema,
+  ScannerFeatureSchema,
+  SocialSignInFeatureSchema,
+} from './features';
 
 const hexColor = z
   .string()
@@ -58,7 +69,7 @@ const NativeScreensSchema = z
   })
   .optional();
 
-const FeaturesSchema = z
+export const FeaturesSchema = z
   .object({
     offline: z.boolean().default(true),
     share: z.boolean().default(true),
@@ -71,6 +82,19 @@ const FeaturesSchema = z
     // stored configs (written before this field existed) keep parsing — no
     // CONFIG_SCHEMA_VERSION bump needed.
     push: z.boolean().default(false),
+    // The native-feature toggles below are all additive + defaulted (same reasoning as
+    // `push` above) — every one of NATIVE_FEATURE_IDS (features.ts) has a key here,
+    // kept in sync with the pricing/features catalog (plans.ts) by
+    // test/features-catalog-sync.test.ts.
+    faceIdLock: FaceIdLockFeatureSchema,
+    faceIdSignIn: FaceIdSignInFeatureSchema,
+    socialSignIn: SocialSignInFeatureSchema,
+    scanner: ScannerFeatureSchema,
+    cameraUploads: CameraUploadsFeatureSchema,
+    location: LocationFeatureSchema,
+    ratingPrompt: RatingPromptFeatureSchema,
+    quickActions: QuickActionsFeatureSchema,
+    analytics: AnalyticsFeatureSchema,
   })
   .default({});
 
@@ -100,6 +124,15 @@ export const ProjectConfigSchema = z
 
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
 export type ProjectConfigInput = z.input<typeof ProjectConfigSchema>;
+export type ProjectConfigFeatures = ProjectConfig['features'];
+
+/**
+ * Every feature toggle at its default (all native features disabled, `offline`/`share`/
+ * `pullToRefresh` on, `deepLinks`/`push` off) — the single reusable value for any fixture
+ * or demo config that wants "a fully-shaped features object with nothing special
+ * enabled" instead of hand-maintaining every key as new features are added.
+ */
+export const DEFAULT_FEATURES: ProjectConfigFeatures = FeaturesSchema.parse(undefined);
 
 /**
  * Written alongside every stored `ProjectConfig` (see packages/db's `projects.config_version`

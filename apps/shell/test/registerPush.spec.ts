@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { ProjectConfig } from '@mobilio/config';
+import { DEFAULT_FEATURES, type ProjectConfig } from '@mobilio/config';
 
 const mockEnv = vi.hoisted(() => ({ isStandaloneNative: true }));
 vi.mock('../src/lib/env', () => mockEnv);
@@ -22,7 +22,7 @@ function configWith(push: boolean): ProjectConfig {
     source: { type: 'url', url: 'https://example.com' },
     theme: { primary: '#2563EB', background: '#FFFFFF', statusBar: 'dark' },
     tabs: [{ title: 'Home', icon: 'home', path: '/' }],
-    features: { offline: true, share: true, deepLinks: false, pullToRefresh: true, push },
+    features: { ...DEFAULT_FEATURES, push },
     allowedDomains: [],
     trial: true,
   };

@@ -1,3 +1,5 @@
+import type { NativeFeatureId as CanonicalNativeFeatureId } from './features';
+
 /** The only source for plan prices, feature order and feature availability. */
 export type PlanId = 'preview' | 'testOnIphone' | 'launch' | 'growth' | 'agency';
 export type BillingPeriod = 'monthly' | 'yearly';
@@ -12,9 +14,13 @@ export type PlanFeatureId =
   | 'inAppPurchases' | 'ads' | 'fiveTeammates' | 'prioritySupport'
   | 'tenPublishedApps' | 'everythingPro' | 'clientAppleAccounts' | 'unbrandedPreviews' | 'unlimitedTeammates';
 
-export type NativeFeatureId =
-  | 'faceId' | 'socialSignIn' | 'pushNotifications' | 'scanner' | 'cameraPhotos'
-  | 'location' | 'ratingPrompt' | 'analytics' | 'inAppPurchases' | 'ads';
+/**
+ * `CanonicalNativeFeatureId` (features.ts's `NATIVE_FEATURE_IDS`) is the single source
+ * of truth shared with `ProjectConfigSchema.features` — `inAppPurchases`/`ads` are
+ * catalog-only extras (status `soon`, no shipped config field yet). Kept in sync by
+ * test/features-catalog-sync.test.ts.
+ */
+export type NativeFeatureId = CanonicalNativeFeatureId | 'inAppPurchases' | 'ads';
 
 export interface Feature<Id extends string = string> { id: Id; status: FeatureStatus; }
 export interface PlanPrice { monthly: number | null; yearly: number | null; once: number | null; }
@@ -53,8 +59,9 @@ export const PLANS: Record<PlanId, Plan> = {
 };
 
 export const NATIVE_FEATURES: readonly Feature<NativeFeatureId>[] = [
-  available('faceId'), available('socialSignIn'), available('pushNotifications'), available('scanner'),
-  available('cameraPhotos'), available('location'), available('ratingPrompt'), available('analytics'),
+  available('faceIdLock'), available('faceIdSignIn'), available('socialSignIn'), available('scanner'),
+  available('cameraUploads'), available('location'), available('ratingPrompt'), available('quickActions'),
+  available('analytics'), available('push'),
   soon('inAppPurchases'), soon('ads'),
 ];
 
