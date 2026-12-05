@@ -375,6 +375,9 @@ describe.skipIf(!hasLiveServices || !hasRcodesign || !hasRealBaseIpa)(
             const created = (await createBuildRes.json()) as { id: string };
             const finalBuild = await pollUntilDone(cookie, orgId, projectId, created.id);
             const durationMs = performance.now() - start;
+            if (finalBuild.status !== 'done') {
+              console.error('Build did not reach done:', JSON.stringify(finalBuild));
+            }
             expect(finalBuild.status).toBe('done');
             durationsMs.push(durationMs);
             console.log(`  run ${i + 1}/${ITERATIONS}: ${durationMs.toFixed(0)}ms`);
