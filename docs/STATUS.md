@@ -169,30 +169,69 @@ successor) — this stage only adds the API/contract a new editor screen would n
 the screen itself.
 
 Phases (see the phase kickoff prompt for full detail):
-1. **Schema + infrastructure** — `config.features` shape for every feature above, a
-   shared feature-id list reused by both `packages/config`'s `ProjectConfigSchema` and
-   `plans.ts` (one test asserting they can't drift apart), minimum iOS version decision
-   ([[2026-12-05-min-ios-version-https-callback-gate]]), repack's permission-string/
-   entitlement wiring per enabled feature, `PrivacyInfo.xcprivacy`, shell i18n (en
-   default, ru only on a Russian device), and a `ConfigSource` interface
-   (`BundledConfigSource` now, `RemoteConfigSource` stubbed for the future Mobilio
-   Preview capability-slug flow — see
-   [[2026-12-05-mobilio-preview-appstore-review-requirements]] for why that flow and
-   this stage's native features both matter for Mobilio Preview's own App Review).
-2. **Face ID + sign-in** — local Face ID lock, `webcredentials` Face ID sign-in (AASA
-   endpoint + live verification against the client's site), social sign-in via
-   `ASWebAuthenticationSession` with an https callback.
-3. **Remaining features** — scanner, camera/location in-WebView, rating prompt, Quick
-   Actions, anonymous analytics (install/open/page_view, public ingest endpoint), shell
-   Sentry.
-4. **Site analyzer + review readiness** — short app name + brand-color extraction from
-   a client's site, an App Store review-readiness check (tab bar, offline screen, ≥2
-   native features, external links in Safari, privacy policy, 4.8 Face ID/social-without-Apple
-   warning).
-5. **New base + verification** — `shell-v0.2.0` via `build-shell-base.yml`, a real-base
-   repack integration test across three feature configs (minimal/level-1/all), updated
-   `shell-fixture-real` bench fixture, `docs/device-checklist.md` for manual per-feature
-   iPhone verification.
+
+### Фаза 1 — schema + infrastructure — done (`0f72ae1`..`99fa6bc`)
+
+- **`packages/config/src/features.ts`**: `NATIVE_FEATURE_IDS` is now the one canonical
+  id list — `faceIdLock`, `faceIdSignIn`, `socialSignIn`, `scanner`, `cameraUploads`,
+  `location`, `ratingPrompt`, `quickActions`, `analytics`, `push` — reused by both
+  `ProjectConfigSchema.features` (schema.ts) and `plans.ts`'s `NATIVE_FEATURES`
+  catalog, with each permission-bearing feature carrying its own `usageText: {en, ru}`
+  and sensible defaults. `test/features-catalog-sync.test.ts` asserts the two can't
+  drift apart again (`0f72ae1`). **Renamed three existing catalog ids to match the
+  schema** (`faceId` → split into `faceIdLock`+`faceIdSignIn`, `cameraPhotos` →
+  `cameraUploads`, `pushNotifications` → `push`) and added the previously-missing
+  `quickActions` — **breaks `apps/web`'s `NativeFeaturesSection.tsx` icon map and two
+  test fixtures** (`test/components/ProjectEditor.test.tsx`,
+  `test/lib/apiClient.test.ts`); not fixed here (Codex's lane), see the Фаза 1 report
+  for the exact file/line list.
+- **Minimum iOS version**: 15.1 overall, with `socialSignIn`'s
+  `ASWebAuthenticationSession` https-callback runtime-gated to 17.4+ (Safari fallback
+  below that) — [[2026-12-05-min-ios-version-https-callback-gate]] (`3a3b193`).
+- **`packages/repacker`**: new `permissions.ts`, wired into `repack()` as its own
+  timed step — adds/removes `NSFaceIDUsageDescription`/`NSCameraUsageDescription`/
+  `NSPhotoLibraryUsageDescription`/`NSLocationWhenInUseUsageDescription` per enabled
+  feature (two documented precedence rules where two features share one key), plus
+  localized `en.lproj`/`ru.lproj` `InfoPlist.strings`. `entitlements.ts`'s associated
+  domains now also carry a `webcredentials:` entry when `faceIdSignIn` is enabled,
+  alongside the existing `applinks:` one for `deepLinks` (`41aa8e1`).
+- **`apps/shell`**: `PrivacyInfo.xcprivacy` via a new `withMobilioPrivacyManifest.js`
+  config plugin (same pattern as the two existing bundle/icon plugins) — declares the
+  four Required Reason API categories this base's dependencies actually call (each
+  verified against Apple's published approved-reasons table, not guessed); no
+  collected-data-types yet (nothing compiled collects data until Фаза 3's analytics)
+  (`350d82a`). `ConfigSource` interface + `BundledConfigSource`/`StaticConfigSource`
+  (both live) + `RemoteConfigSource` (stubbed, injected-fetch, mock-tested — not wired
+  in yet, no caller until Mobilio Preview exists) (`99fa6bc`).
+- i18n (en default, ru only on a Russian device) was already fully in place before
+  this phase — confirmed, not re-touched.
+- [[2026-12-05-mobilio-preview-appstore-review-requirements]]: why Mobilio Preview's
+  own App Store submission needs this stage's native features (guideline 4.2) and a
+  `RemoteConfigSource` (`3a3b193`).
+
+### Фаза 2 — Face ID + sign-in — next
+
+Local Face ID lock, `webcredentials` Face ID sign-in (AASA endpoint + live
+verification against the client's site), social sign-in via
+`ASWebAuthenticationSession` with an https callback.
+
+### Фаза 3 — remaining features — not started
+
+Scanner, camera/location in-WebView, rating prompt, Quick Actions, anonymous
+analytics (install/open/page_view, public ingest endpoint), shell Sentry.
+
+### Фаза 4 — site analyzer + review readiness — not started
+
+Short app name + brand-color extraction from a client's site, an App Store
+review-readiness check (tab bar, offline screen, ≥2 native features, external links
+in Safari, privacy policy, 4.8 Face ID/social-without-Apple warning).
+
+### Фаза 5 — new base + verification — not started
+
+`shell-v0.2.0` via `build-shell-base.yml`, a real-base repack integration test
+across three feature configs (minimal/level-1/all), updated `shell-fixture-real`
+bench fixture, `docs/device-checklist.md` for manual per-feature iPhone
+verification.
 
 ## Plan, in order
 
