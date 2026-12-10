@@ -1,10 +1,11 @@
-﻿import { DEFAULT_FEATURES } from "@mobilio/config";
+import { DEFAULT_FEATURES } from "@mobilio/config";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProjectConfig } from "@mobilio/config";
+import { ApiError } from "@/lib/apiClient";
 import { ProjectConfigSchema } from "@mobilio/config";
 import enMessages from "../../messages/en.json";
 import { ProjectEditor } from "../../components/editor/ProjectEditor";
@@ -29,7 +30,7 @@ function lookup(dict: MessageDict, key: string): unknown {
 // React runtime at all.
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => {
-    const dict = (enMessages as MessageDict)[namespace] as MessageDict;
+    const dict = lookup(enMessages as MessageDict, namespace) as MessageDict;
     const t = (key: string) => {
       const value = lookup(dict, key);
       return typeof value === "string" ? value : key;
@@ -57,7 +58,8 @@ const {
   ),
 }));
 
-vi.mock("@/lib/apiClient", () => ({
+vi.mock("@/lib/apiClient", async () => ({
+  ApiError: (await vi.importActual<typeof import("@/lib/apiClient")>("@/lib/apiClient")).ApiError,
   updateDraftConfig,
   uploadDraftIcon,
   draftIconUrl,
@@ -186,6 +188,20 @@ describe("ProjectEditor with DraftAdapter", () => {
 describe("ProjectEditor with ProjectAdapter", () => {
   const ORG_ID = "org-1";
   const PROJECT_ID = "project-1";
+  it("saves native settings, reflects the scanner immediately and associates server errors with the field", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectEditor adapter={createProjectAdapter(ORG_ID, PROJECT_ID, "http://proxy.test", baseConfig())} />);
+    await user.click(screen.getByRole("button", { name: "Features" }));
+    await user.click(screen.getByLabelText("Scanner"));
+    await user.selectOptions(screen.getByLabelText("Show scanner as"), "tab");
+    expect(screen.getByRole("button", { name: "Scanner" })).toBeVisible();
+    await user.type(screen.getByLabelText("Address template for non-URL codes"), "invalid");
+    updateProjectConfig.mockRejectedValueOnce(new ApiError("VALIDATION_ERROR", "Invalid config", [{ path: ["features", "scanner", "codeUrlTemplate"], code: "custom" }]));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Check this value.")).toBeVisible();
+    expect(screen.getByLabelText("Address template for non-URL codes")).toHaveAttribute("aria-invalid", "true");
+    expect(updateProjectConfig).toHaveBeenCalledWith(ORG_ID, PROJECT_ID, expect.objectContaining({ features: expect.objectContaining({ scanner: expect.objectContaining({ enabled: true, placement: "tab" }) }) }));
+  });
 
   beforeEach(() => {
     delete process.env.NEXT_PUBLIC_ENABLE_BUILDS;

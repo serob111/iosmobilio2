@@ -19,7 +19,7 @@ const ICON_PATHS: Record<NativeFeatureId, string[]> = {
   ads: ["M3 11v2l12 4V7Z", "M7 15l1 5h4l-1-4", "M18 9l3-2", "M18 15l3 2"],
 };
 
-function FeatureIcon({ id }: { id: NativeFeatureId }) {
+export function FeatureIcon({ id }: { id: NativeFeatureId }) {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {ICON_PATHS[id].map((path) => <path key={path} d={path} />)}

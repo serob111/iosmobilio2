@@ -132,6 +132,7 @@ export class ProjectsService {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
         message: parsed.errors.join('; '),
+        issues: parsed.issues,
       });
     }
 

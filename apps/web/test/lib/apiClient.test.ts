@@ -49,6 +49,16 @@ const SAMPLE_CONFIG = {
 };
 
 describe('fetchMe', () => {
+  it('retains structured validation paths and ignores malformed issues', async () => {
+    server.use(http.get(`${API_BASE}/me`, () => HttpResponse.json({ error: {
+      code: 'VALIDATION_ERROR', message: 'Invalid config', issues: [
+        { path: ['features', 'quickActions', 'items', 0, 'url'], code: 'invalid_string' },
+        null, { path: 'bad', code: 'bad' }, { path: [{}], code: 'bad' },
+      ],
+    } }, { status: 400 })));
+    const error = await fetchMe().catch((e) => e);
+    expect(error.issues).toEqual([{ path: ['features', 'quickActions', 'items', 0, 'url'], code: 'invalid_string' }]);
+  });
   it('returns the parsed response when signed in', async () => {
     const payload = {
       user: { id: 'u1', name: 'Ada', email: 'ada@example.com' },

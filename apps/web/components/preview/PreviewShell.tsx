@@ -4,12 +4,14 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { PreviewDto } from "@/lib/apiClient";
 import { TabIcon } from "./TabIcon";
+import { FeatureIcon } from "@/components/landing/NativeFeaturesSection";
 
 const ABUSE_EMAIL = process.env.NEXT_PUBLIC_ABUSE_EMAIL ?? "abuse@mobilio.app";
 
 type Props = {
   dto: PreviewDto;
   overlay?: ReactNode;
+  scanner?: boolean;
 };
 
 /**
@@ -27,10 +29,11 @@ type Props = {
  * all), and can open popups (its own "open in new tab" links), but can never submit a
  * form back to anywhere or navigate the parent frame away from this preview.
  */
-export function PreviewShell({ dto, overlay }: Props) {
+export function PreviewShell({ dto, overlay, scanner = false }: Props) {
   const t = useTranslations("preview");
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeTab = dto.tabs[activeIndex];
+  const [scannerActive, setScannerActive] = useState(false);
+  const activeTab = dto.tabs[Math.min(activeIndex, dto.tabs.length - 1)];
   const isDark = dto.statusBar === "dark";
 
   return (
@@ -48,6 +51,7 @@ export function PreviewShell({ dto, overlay }: Props) {
 
           <div className="relative flex-1 overflow-hidden bg-white">
             {overlay ? <div className="absolute inset-0 z-10">{overlay}</div> : null}
+            {scanner && scannerActive ? <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-white p-6 text-center text-slate"><FeatureIcon id="scanner" /><p>{t("scannerHint")}</p></div> : null}
             {activeTab?.path ? (
               <iframe
                 key={activeTab.path}
@@ -65,22 +69,23 @@ export function PreviewShell({ dto, overlay }: Props) {
 
           <div className="flex border-t border-zinc-200 bg-white pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
             {dto.tabs.map((tab, index) => {
-              const active = index === activeIndex;
+              const active = index === activeIndex && !(scanner && scannerActive);
               const color = active ? dto.theme.primary : "#9CA3AF";
               return (
                 <button
                   key={`${tab.title}-${index}`}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
-                  className="flex flex-1 flex-col items-center gap-1"
+                  onClick={() => { setActiveIndex(index); setScannerActive(false); }}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
                 >
                   <TabIcon icon={tab.icon} color={color} />
-                  <span className="text-[11px]" style={{ color }}>
+                  <span className="max-w-full break-words px-1 text-[11px]" style={{ color }}>
                     {tab.title}
                   </span>
                 </button>
               );
             })}
+            {scanner ? <button type="button" onClick={() => setScannerActive(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1" style={{ color: scannerActive ? dto.theme.primary : "#9CA3AF" }}><FeatureIcon id="scanner" /><span className="text-[11px]">{t("scanner")}</span></button> : null}
           </div>
         </div>
       </div>

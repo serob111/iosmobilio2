@@ -107,7 +107,7 @@ export class DraftsService {
   async updateDraft(tokenHash: string, draftId: string, body: unknown): Promise<ProjectConfig> {
     const parsed = parseProjectConfig(body);
     if (!parsed.success) {
-      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: parsed.errors.join('; ') });
+      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: parsed.errors.join('; '), issues: parsed.issues });
     }
 
     return runInTokenLookupContext(this.dbService.db, tokenHash, async () => {

@@ -271,7 +271,36 @@
       "offline": "Offline"
     },
     "welcomeDisabled": "Welcome screens are turned off.",
-    "offlineDisabled": "The offline screen is turned off."
+    "offlineDisabled": "The offline screen is turned off.",
+    "featureSettings": {
+      "onLaunch": "When the app opens",
+      "afterBackground": "After time in the background",
+      "afterBackgroundMinutes": "Minutes in background",
+      "faceIdSignInHint": "You'll upload one small file to your site — we'll show you which",
+      "providers": "Sign-in providers",
+      "google": "Google",
+      "apple": "Apple",
+      "facebook": "Facebook",
+      "appleWarning": "Apple guideline 4.8: when offering Google or Facebook sign-in, include Sign in with Apple unless an exception applies.",
+      "placement": "Show scanner as",
+      "tab": "Tab",
+      "button": "Button",
+      "codeUrlTemplate": "Address template for non-URL codes",
+      "codeUrlHint": "Include the scanned value with the code placeholder, for example /search?q={code}.",
+      "afterLaunches": "After this many launches",
+      "afterDays": "After this many days",
+      "action": {
+        "title": "Title",
+        "url": "Address",
+        "icon": "Icon name"
+      },
+      "removeAction": "Remove",
+      "addAction": "+ Add action (up to 4)",
+      "usageText": "Permission request text",
+      "en": "English",
+      "ru": "Russian"
+    },
+    "fieldInvalid": "Check this value."
   },
   "preview": {
     "badge": "Preview — this is how your site will look in the app.",
@@ -286,7 +315,9 @@
     "regenerateLink": "Generate new link",
     "regenerateConfirm": "The old link will stop working for anyone who has it. Continue?",
     "regenerateConfirmYes": "Yes, generate new link",
-    "regenerateConfirmNo": "Cancel"
+    "regenerateConfirmNo": "Cancel",
+    "scanner": "Scanner",
+    "scannerHint": "Scan codes using the camera in your iPhone app."
   },
   "claim": {
     "saveAsProject": "Save as project",

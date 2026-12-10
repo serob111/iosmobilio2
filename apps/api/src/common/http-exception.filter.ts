@@ -49,6 +49,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error({ err: exception, requestId }, 'unhandled exception');
     }
 
-    response.status(status).json({ error: { code, message, requestId } });
+    const issues = code === 'VALIDATION_ERROR' && typeof body === 'object' && body !== null && 'issues' in body && Array.isArray(body.issues)
+      ? body.issues : undefined;
+    response.status(status).json({ error: { code, message, requestId, ...(issues ? { issues } : {}) } });
   }
 }

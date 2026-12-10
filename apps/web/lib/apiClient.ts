@@ -13,6 +13,7 @@ export class ApiError extends Error {
   constructor(
     public readonly code: string,
     message: string,
+    public readonly issues: Array<{ path: Array<string | number>; code: string }> = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -28,7 +29,12 @@ async function throwApiError(res: Response): Promise<never> {
   const code = error && typeof error.code === "string" ? error.code : "UNKNOWN";
   const message =
     error && typeof error.message === "string" ? error.message : `Request failed with status ${res.status}`;
-  throw new ApiError(code, message);
+  const issues = error && Array.isArray(error.issues) ? error.issues.filter(
+    (issue): issue is { path: Array<string | number>; code: string } =>
+      issue !== null && typeof issue === "object" && Array.isArray(issue.path) &&
+      issue.path.every((part: unknown) => typeof part === "string" || typeof part === "number") && typeof issue.code === "string",
+  ) : [];
+  throw new ApiError(code, message, issues);
 }
 
 export interface MeUser {

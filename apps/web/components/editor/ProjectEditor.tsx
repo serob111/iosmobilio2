@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ProjectConfig } from "@mobilio/config";
-import { SUPPORTED_ICONS, type SupportedIcon } from "@mobilio/config";
+import { DEFAULT_FEATURES, SUPPORTED_ICONS, type SupportedIcon } from "@mobilio/config";
 import type { Tab as EditorTab } from "@/lib/apiClient";
 import { useApiErrorMessage } from "@/lib/errorCodes";
 import { PreviewShell } from "@/components/preview/PreviewShell";
@@ -15,7 +15,8 @@ import { Input } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { BuildsBlock } from "./BuildsBlock";
 import { AppearanceEditor } from "./AppearanceEditor";
-import { AppleAppSiteAssociation } from "./AppleAppSiteAssociation";
+import { NativeFeaturesEditor } from "./NativeFeaturesEditor";
+import { ApiError } from "@/lib/apiClient";
 
 type Props = {
   adapter: ProjectEditorAdapter;
@@ -36,7 +37,8 @@ export function ProjectEditor({ adapter }: Props) {
   const t = useTranslations("editor");
   const apiErrorMessage = useApiErrorMessage();
 
-  const [config, setConfig] = useState<ProjectConfig>(adapter.initialConfig);
+  const [config, setConfig] = useState<ProjectConfig>(() => ({ ...adapter.initialConfig, features: { ...structuredClone(DEFAULT_FEATURES), ...adapter.initialConfig.features } }));
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [section, setSection] = useState("general");
   const [previewScreen, setPreviewScreen] = useState("home");
   const [iconVersion, setIconVersion] = useState(0);
@@ -54,13 +56,21 @@ export function ProjectEditor({ adapter }: Props) {
     setSaving(true);
     setSaveMessage(null);
     setSaveError(null);
+    setFieldErrors({});
     try {
       const saved = await adapter.save(config);
-      setConfig(saved);
+      setConfig((current) => current === config ? saved : current);
 
       setSaveMessage(t("saved"));
     } catch (error) {
       setSaveError(apiErrorMessage(error));
+      if (error instanceof ApiError && error.issues.length) {
+        setFieldErrors(Object.fromEntries(error.issues.map((issue) => [issue.path.join("."), t("fieldInvalid")])));
+        const first = error.issues[0]?.path;
+        if (first?.[0] === "features" && first[1] !== "offline") setSection("features");
+        else if (first?.[0] === "nativeScreens" || first?.[0] === "allowedDomains" || (first?.[0] === "theme" && first[1] === "background")) setSection("appearance");
+        else setSection("general");
+      }
     } finally {
       setSaving(false);
     }
@@ -109,22 +119,22 @@ export function ProjectEditor({ adapter }: Props) {
             <Panel className="space-y-5 p-5 sm:p-7">
               <h2 className="text-lg font-bold">{t("yourApp")}</h2>
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                <Field label={t("nameLabel")}><Input className="min-w-0 w-full" value={config.name} maxLength={50} onChange={(e) => setConfig((c) => ({ ...c, name: e.target.value }))} /></Field>
-                {config.source.type === "url" ? <Field label={t("website")}><Input className="min-w-0 w-full" type="url" value={config.source.url} onChange={(e) => setConfig((c) => ({ ...c, source: { type: "url", url: e.target.value } }))} /></Field> : null}
+                <Field label={t("nameLabel")} error={fieldErrors.name}><Input className="min-w-0 w-full" value={config.name} maxLength={50} onChange={(e) => setConfig((c) => ({ ...c, name: e.target.value }))} /></Field>
+                {config.source.type === "url" ? <Field label={t("website")} error={fieldErrors["source.url"]}><Input className="min-w-0 w-full" type="url" value={config.source.url} onChange={(e) => setConfig((c) => ({ ...c, source: { type: "url", url: e.target.value } }))} /></Field> : null}
               </div>
               <ThemeEditor config={config} onChange={(theme) => setConfig((c) => ({ ...c, theme }))} />
             </Panel>
             <Panel className="p-5 sm:p-7"><TabsEditor tabs={config.tabs} onChange={updateTabs} /></Panel>
           </> : null}
-          {section === "appearance" ? <AppearanceEditor config={config} onChange={setConfig} iconUrl={adapter.iconUrl(iconVersion)} uploading={uploadingIcon} onUpload={handleIconUpload} /> : null}
-          {section === "features" ? <Panel className="p-5 sm:p-7"><FeaturesEditor config={config} onChange={(features) => setConfig((c) => ({ ...c, features }))} /></Panel> : null}
+          {section === "appearance" ? <AppearanceEditor errors={fieldErrors} config={config} onChange={setConfig} iconUrl={adapter.iconUrl(iconVersion)} uploading={uploadingIcon} onUpload={handleIconUpload} /> : null}
+          {section === "features" ? <NativeFeaturesEditor features={config.features} errors={fieldErrors} onChange={(features) => setConfig((c) => ({ ...c, features }))} /> : null}
           {section === "test" ? adapter.builds ? <BuildsBlock builds={adapter.builds} /> : <Panel className="p-7"><p className="text-slate">{t("draftBuildHint")}</p></Panel> : null}
           {section === "store" ? <Panel className="space-y-3 p-7"><span className="inline-block rounded-pill bg-lilac px-3 py-1 text-sm font-semibold text-violet">{t("soon")}</span><h2 className="text-xl font-bold">{t("storeTitle")}</h2><p className="text-slate">{t("storeDescription")}</p></Panel> : null}
         </div>
         <aside aria-label={t("livePreview")} className="min-w-0 rounded-[32px] bg-violet p-4 text-white sm:p-6 lg:sticky lg:top-6">
           <p className="mb-5 text-sm font-semibold">{t("livePreview")}</p>
           {section === "appearance" ? <div className="mb-4 flex flex-wrap gap-2">{["home", "launch", "welcome", "offline"].map((view) => <button key={view} type="button" aria-pressed={previewScreen === view} onClick={() => setPreviewScreen(view)} className={"rounded-pill px-3 py-2 text-sm font-semibold " + (previewScreen === view ? "bg-white text-ink" : "bg-ink/30 text-white")}>{t("previewScreens." + view)}</button>)}</div> : null}
-          <div className="editor-preview"><PreviewShell dto={previewDto} overlay={section === "appearance" && previewScreen !== "home" ? <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center text-ink" style={{ background: config.theme.background }}>
+          <div className="editor-preview"><PreviewShell dto={previewDto} scanner={config.features.scanner.enabled && config.features.scanner.placement === "tab"} overlay={section === "appearance" && previewScreen !== "home" ? <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center text-ink" style={{ background: config.theme.background }}>
             {previewScreen === "launch" ? <>
               {/* eslint-disable-next-line @next/next/no-img-element -- authenticated project icon */}
               <img src={adapter.iconUrl(iconVersion)} alt="" crossOrigin="use-credentials" className="h-24 w-24 rounded-[24px]" />
@@ -295,45 +305,6 @@ function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: Ed
       >
         {t("addTab")}
       </button>
-    </section>
-  );
-}
-
-function FeaturesEditor({
-  config,
-  onChange,
-}: {
-  config: ProjectConfig;
-  onChange: (features: ProjectConfig["features"]) => void;
-}) {
-  const t = useTranslations("editor");
-  const features = config.features;
-  return (
-    <section>
-      <h2 className="text-sm font-semibold text-ink">{t("featuresSection")}</h2>
-      <div className="mt-3 flex flex-col gap-2 text-sm text-slate">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={features.offline} onChange={(e) => onChange({ ...features, offline: e.target.checked })} />
-          {t("featureOffline")}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={features.share} onChange={(e) => onChange({ ...features, share: e.target.checked })} />
-          {t("featureShare")}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={features.deepLinks} onChange={(e) => onChange({ ...features, deepLinks: e.target.checked })} />
-          {t("featureDeepLinks")}
-        </label>
-        {features.deepLinks ? <AppleAppSiteAssociation bundleId={config.bundleId} allowedDomains={config.allowedDomains} /> : null}
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={features.pullToRefresh}
-            onChange={(e) => onChange({ ...features, pullToRefresh: e.target.checked })}
-          />
-          {t("featurePullToRefresh")}
-        </label>
-      </div>
     </section>
   );
 }

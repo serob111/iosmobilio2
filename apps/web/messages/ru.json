@@ -271,7 +271,36 @@
       "offline": "Офлайн"
     },
     "welcomeDisabled": "Приветственные экраны выключены.",
-    "offlineDisabled": "Экран офлайна выключен."
+    "offlineDisabled": "Экран офлайна выключен.",
+    "featureSettings": {
+      "onLaunch": "При запуске приложения",
+      "afterBackground": "После времени в фоне",
+      "afterBackgroundMinutes": "Минут в фоне",
+      "faceIdSignInHint": "На сайт нужно будет загрузить один файл — мы покажем, какой",
+      "providers": "Способы входа",
+      "google": "Google",
+      "apple": "Apple",
+      "facebook": "Facebook",
+      "appleWarning": "Правило Apple 4.8: если предлагаете вход через Google или Facebook, добавьте вход с Apple, если для приложения не действует исключение.",
+      "placement": "Показывать сканер как",
+      "tab": "Вкладку",
+      "button": "Кнопку",
+      "codeUrlTemplate": "Шаблон адреса для кодов без ссылки",
+      "codeUrlHint": "Подставляйте код через специальную метку, например /search?q={code}.",
+      "afterLaunches": "После N запусков",
+      "afterDays": "После M дней",
+      "action": {
+        "title": "Название",
+        "url": "Адрес",
+        "icon": "Название иконки"
+      },
+      "removeAction": "Удалить",
+      "addAction": "+ Добавить пункт (до 4)",
+      "usageText": "Текст запроса разрешения",
+      "en": "Английский",
+      "ru": "Русский"
+    },
+    "fieldInvalid": "Проверьте это значение."
   },
   "preview": {
     "badge": "Превью — так ваш сайт будет выглядеть в приложении.",
@@ -286,7 +315,9 @@
     "regenerateLink": "Сгенерировать новую ссылку",
     "regenerateConfirm": "Старая ссылка перестанет работать для всех, у кого она есть. Продолжить?",
     "regenerateConfirmYes": "Да, сгенерировать новую",
-    "regenerateConfirmNo": "Отмена"
+    "regenerateConfirmNo": "Отмена",
+    "scanner": "Сканер",
+    "scannerHint": "Сканируйте коды камерой в приложении на iPhone."
   },
   "claim": {
     "saveAsProject": "Сохранить как проект",
