@@ -168,7 +168,7 @@ phase-by-phase; each phase ends with a phase report + a `docs/STATUS.md` update 
 successor) — this stage only adds the API/contract a new editor screen would need, not
 the screen itself.
 
-Phases (see the phase kickoff prompt for full detail):
+Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
 
 ### Фаза 1 — schema + infrastructure — done (`0f72ae1`..`99fa6bc`)
 
