@@ -14,6 +14,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { BuildsBlock } from "./BuildsBlock";
+import { AppearanceEditor } from "./AppearanceEditor";
 import { AppleAppSiteAssociation } from "./AppleAppSiteAssociation";
 
 type Props = {
@@ -37,6 +38,7 @@ export function ProjectEditor({ adapter }: Props) {
 
   const [config, setConfig] = useState<ProjectConfig>(adapter.initialConfig);
   const [section, setSection] = useState("general");
+  const [previewScreen, setPreviewScreen] = useState("home");
   const [iconVersion, setIconVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -114,19 +116,21 @@ export function ProjectEditor({ adapter }: Props) {
             </Panel>
             <Panel className="p-5 sm:p-7"><TabsEditor tabs={config.tabs} onChange={updateTabs} /></Panel>
           </> : null}
-          {section === "appearance" ? <Panel className="space-y-5 p-5 sm:p-7">
-            <h2 className="text-lg font-bold">{t("appIcon")}</h2>
-            {/* eslint-disable-next-line @next/next/no-img-element -- authenticated project icon */}
-            <img src={adapter.iconUrl(iconVersion)} alt="" crossOrigin="use-credentials" className="h-24 w-24 rounded-[24px] object-cover" />
-            <Field label={uploadingIcon ? t("uploadingIcon") : t("replaceIcon")}><Input type="file" accept="image/png,image/jpeg" disabled={uploadingIcon} onChange={handleIconUpload} className="h-auto w-full min-w-0 py-3" /></Field>
-          </Panel> : null}
+          {section === "appearance" ? <AppearanceEditor config={config} onChange={setConfig} iconUrl={adapter.iconUrl(iconVersion)} uploading={uploadingIcon} onUpload={handleIconUpload} /> : null}
           {section === "features" ? <Panel className="p-5 sm:p-7"><FeaturesEditor config={config} onChange={(features) => setConfig((c) => ({ ...c, features }))} /></Panel> : null}
           {section === "test" ? adapter.builds ? <BuildsBlock builds={adapter.builds} /> : <Panel className="p-7"><p className="text-slate">{t("draftBuildHint")}</p></Panel> : null}
           {section === "store" ? <Panel className="space-y-3 p-7"><span className="inline-block rounded-pill bg-lilac px-3 py-1 text-sm font-semibold text-violet">{t("soon")}</span><h2 className="text-xl font-bold">{t("storeTitle")}</h2><p className="text-slate">{t("storeDescription")}</p></Panel> : null}
         </div>
         <aside aria-label={t("livePreview")} className="min-w-0 rounded-[32px] bg-violet p-4 text-white sm:p-6 lg:sticky lg:top-6">
           <p className="mb-5 text-sm font-semibold">{t("livePreview")}</p>
-          <div className="editor-preview"><PreviewShell dto={previewDto} /></div>
+          {section === "appearance" ? <div className="mb-4 flex flex-wrap gap-2">{["home", "launch", "welcome", "offline"].map((view) => <button key={view} type="button" aria-pressed={previewScreen === view} onClick={() => setPreviewScreen(view)} className={"rounded-pill px-3 py-2 text-sm font-semibold " + (previewScreen === view ? "bg-white text-ink" : "bg-ink/30 text-white")}>{t("previewScreens." + view)}</button>)}</div> : null}
+          <div className="editor-preview"><PreviewShell dto={previewDto} overlay={section === "appearance" && previewScreen !== "home" ? <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center text-ink" style={{ background: config.theme.background }}>
+            {previewScreen === "launch" ? <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- authenticated project icon */}
+              <img src={adapter.iconUrl(iconVersion)} alt="" crossOrigin="use-credentials" className="h-24 w-24 rounded-[24px]" />
+              {(config.nativeScreens?.launch?.showName ?? true) ? <strong>{config.name}</strong> : null}
+            </> : previewScreen === "welcome" ? config.nativeScreens?.onboarding?.enabled ? <><strong>{config.nativeScreens.onboarding.slides[0]?.title}</strong><p>{config.nativeScreens.onboarding.slides[0]?.text}</p></> : <p>{t("welcomeDisabled")}</p> : <p>{config.features.offline ? config.nativeScreens?.offline?.message ?? t("defaultOfflineMessage") : t("offlineDisabled")}</p>}
+          </div> : undefined} /></div>
           <p className="mt-4 text-center text-sm">{t("previewUpdates")}</p>
         </aside>
       </div>

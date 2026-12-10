@@ -246,7 +246,32 @@
     "storeTitle": "Your app in the App Store",
     "storeDescription": "Publishing will be available soon.",
     "livePreview": "Live preview",
-    "previewUpdates": "Preview updates as you edit"
+    "previewUpdates": "Preview updates as you edit",
+    "iconHint": "PNG or JPEG. We resize your icon to 1024 × 1024.",
+    "launchScreen": "Launch screen",
+    "showName": "Show app name under logo",
+    "welcomeScreens": "Welcome screens",
+    "welcomeTitle": "Title",
+    "welcomeText": "Message",
+    "removeScreen": "Remove screen",
+    "addScreen": "+ Add screen (up to 3)",
+    "defaultWelcomeTitle": "Welcome",
+    "defaultWelcomeText": "Everything you need, right here.",
+    "offlineMessage": "Message",
+    "defaultOfflineMessage": "You're offline. We'll reload as soon as you're back.",
+    "domainsTitle": "Links that stay in the app",
+    "domainsHint": "Pages on these domains open inside your app. Everything else opens in Safari.",
+    "domain": "Domain",
+    "removeDomain": "Remove",
+    "addDomain": "+ Add domain",
+    "previewScreens": {
+      "home": "App",
+      "launch": "Launch",
+      "welcome": "Welcome",
+      "offline": "Offline"
+    },
+    "welcomeDisabled": "Welcome screens are turned off.",
+    "offlineDisabled": "The offline screen is turned off."
   },
   "preview": {
     "badge": "Preview — this is how your site will look in the app.",

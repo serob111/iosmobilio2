@@ -246,7 +246,32 @@
     "storeTitle": "Ваше приложение в App Store",
     "storeDescription": "Публикация скоро станет доступна.",
     "livePreview": "Живое превью",
-    "previewUpdates": "Превью обновляется при редактировании"
+    "previewUpdates": "Превью обновляется при редактировании",
+    "iconHint": "PNG или JPEG. Мы приведём иконку к размеру 1024 × 1024.",
+    "launchScreen": "Экран запуска",
+    "showName": "Показывать название под логотипом",
+    "welcomeScreens": "Приветственные экраны",
+    "welcomeTitle": "Заголовок",
+    "welcomeText": "Сообщение",
+    "removeScreen": "Удалить экран",
+    "addScreen": "+ Добавить экран (до 3)",
+    "defaultWelcomeTitle": "Добро пожаловать",
+    "defaultWelcomeText": "Всё нужное — в одном месте.",
+    "offlineMessage": "Сообщение",
+    "defaultOfflineMessage": "Вы офлайн. Мы обновим страницу, когда связь восстановится.",
+    "domainsTitle": "Ссылки внутри приложения",
+    "domainsHint": "Страницы на этих доменах открываются в приложении. Остальные — в Safari.",
+    "domain": "Домен",
+    "removeDomain": "Удалить",
+    "addDomain": "+ Добавить домен",
+    "previewScreens": {
+      "home": "Приложение",
+      "launch": "Запуск",
+      "welcome": "Приветствие",
+      "offline": "Офлайн"
+    },
+    "welcomeDisabled": "Приветственные экраны выключены.",
+    "offlineDisabled": "Экран офлайна выключен."
   },
   "preview": {
     "badge": "Превью — так ваш сайт будет выглядеть в приложении.",

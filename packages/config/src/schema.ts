@@ -53,6 +53,8 @@ const OnboardingSlideSchema = z.object({
 
 const NativeScreensSchema = z
   .object({
+    launch: z.object({ showName: z.boolean() }).optional(),
+    offline: z.object({ message: z.string().min(1).max(500) }).optional(),
     onboarding: z
       .object({
         enabled: z.boolean(),

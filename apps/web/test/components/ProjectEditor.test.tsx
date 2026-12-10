@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProjectConfig } from "@mobilio/config";
+import { ProjectConfigSchema } from "@mobilio/config";
 import enMessages from "../../messages/en.json";
 import { ProjectEditor } from "../../components/editor/ProjectEditor";
 import { createDraftAdapter } from "../../components/editor/DraftAdapter";
@@ -97,6 +98,24 @@ afterEach(() => {
 });
 
 describe("ProjectEditor with DraftAdapter", () => {
+  it("persists appearance settings through the real schema and draft adapter", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectEditor adapter={createDraftAdapter("http://proxy.test", baseConfig())} />);
+    await user.click(screen.getByRole("button", { name: "Appearance" }));
+    await user.click(screen.getByLabelText("Show app name under logo"));
+    await user.clear(screen.getByLabelText("Message"));
+    await user.type(screen.getByLabelText("Message"), "Please reconnect");
+    await user.click(screen.getByLabelText("Welcome screens"));
+    await user.click(screen.getByRole("button", { name: "+ Add screen (up to 3)" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const saved = ProjectConfigSchema.parse(updateDraftConfig.mock.calls[0]![0]);
+    expect(saved.nativeScreens).toMatchObject({
+      launch: { showName: false }, offline: { message: "Please reconnect" },
+      onboarding: { enabled: true, slides: [{ title: "Welcome" }] },
+    });
+    await user.click(screen.getByRole("button", { name: "Offline" }));
+    expect(screen.getAllByText("Please reconnect").length).toBeGreaterThan(0);
+  });
   it("updates the preview before saving and preserves its iframe across sections", async () => {
     const user = userEvent.setup();
     renderWithIntl(<ProjectEditor adapter={createDraftAdapter("http://proxy.test", baseConfig())} />);

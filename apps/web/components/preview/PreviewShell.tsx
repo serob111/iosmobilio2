@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { PreviewDto } from "@/lib/apiClient";
 import { TabIcon } from "./TabIcon";
@@ -9,6 +9,7 @@ const ABUSE_EMAIL = process.env.NEXT_PUBLIC_ABUSE_EMAIL ?? "abuse@mobilio.app";
 
 type Props = {
   dto: PreviewDto;
+  overlay?: ReactNode;
 };
 
 /**
@@ -26,7 +27,7 @@ type Props = {
  * all), and can open popups (its own "open in new tab" links), but can never submit a
  * form back to anywhere or navigate the parent frame away from this preview.
  */
-export function PreviewShell({ dto }: Props) {
+export function PreviewShell({ dto, overlay }: Props) {
   const t = useTranslations("preview");
   const [activeIndex, setActiveIndex] = useState(0);
   const activeTab = dto.tabs[activeIndex];
@@ -45,7 +46,8 @@ export function PreviewShell({ dto }: Props) {
             {dto.name}
           </div>
 
-          <div className="flex-1 overflow-hidden bg-white">
+          <div className="relative flex-1 overflow-hidden bg-white">
+            {overlay ? <div className="absolute inset-0 z-10">{overlay}</div> : null}
             {activeTab?.path ? (
               <iframe
                 key={activeTab.path}
