@@ -1,3 +1,4 @@
+import { DEFAULT_FEATURES } from "@mobilio/config";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,7 +80,7 @@ function baseConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
     source: { type: "url", url: "https://example.test" },
     theme: { primary: "#4B2BE0", background: "#FFFFFF", statusBar: "dark" },
     tabs: [{ title: "Home", icon: "home", path: "/" }],
-    features: { offline: true, share: true, deepLinks: false, pullToRefresh: true, push: false },
+    features: structuredClone(DEFAULT_FEATURES),
     allowedDomains: ["example.test"],
     trial: true,
     ...overrides,

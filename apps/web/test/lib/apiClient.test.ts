@@ -1,3 +1,4 @@
+import { DEFAULT_FEATURES } from "@mobilio/config";
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../mocks/server';
@@ -42,7 +43,7 @@ const SAMPLE_CONFIG = {
   source: { type: 'url' as const, url: 'https://sample.example' },
   theme: { primary: '#4B2BE0', background: '#FFFFFF', statusBar: 'dark' as const },
   tabs: [{ title: 'Home', icon: 'home', path: '/' }],
-  features: { offline: true, share: true, deepLinks: false, pullToRefresh: true, push: false },
+  features: structuredClone(DEFAULT_FEATURES),
   allowedDomains: ['sample.example'],
   trial: true,
 };
