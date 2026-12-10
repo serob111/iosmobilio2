@@ -229,7 +229,24 @@
       "heart": "Избранное",
       "info": "Инфо",
       "chat": "Чат"
-    }
+    },
+    "sectionsLabel": "Разделы редактора",
+    "sections": {
+      "general": "Основное",
+      "appearance": "Оформление",
+      "features": "Функции",
+      "test": "Тест на iPhone",
+      "store": "App Store"
+    },
+    "yourApp": "Ваше приложение",
+    "website": "Сайт",
+    "appIcon": "Иконка приложения",
+    "draftBuildHint": "Сохраните черновик как проект, чтобы собрать и установить приложение на iPhone.",
+    "soon": "Скоро",
+    "storeTitle": "Ваше приложение в App Store",
+    "storeDescription": "Публикация скоро станет доступна.",
+    "livePreview": "Живое превью",
+    "previewUpdates": "Превью обновляется при редактировании"
   },
   "preview": {
     "badge": "Превью — так ваш сайт будет выглядеть в приложении.",

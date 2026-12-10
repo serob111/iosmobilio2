@@ -229,7 +229,24 @@
       "heart": "Favorites",
       "info": "Info",
       "chat": "Chat"
-    }
+    },
+    "sectionsLabel": "Editor sections",
+    "sections": {
+      "general": "General",
+      "appearance": "Appearance",
+      "features": "Features",
+      "test": "Test on iPhone",
+      "store": "App Store"
+    },
+    "yourApp": "Your app",
+    "website": "Website",
+    "appIcon": "App icon",
+    "draftBuildHint": "Save your draft as a project to build and install it on your iPhone.",
+    "soon": "Soon",
+    "storeTitle": "Your app in the App Store",
+    "storeDescription": "Publishing will be available soon.",
+    "livePreview": "Live preview",
+    "previewUpdates": "Preview updates as you edit"
   },
   "preview": {
     "badge": "Preview — this is how your site will look in the app.",

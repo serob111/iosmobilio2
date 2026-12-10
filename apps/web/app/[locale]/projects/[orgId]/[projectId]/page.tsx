@@ -92,7 +92,7 @@ export default function ProjectPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 bg-zinc-50 pb-12">
+    <div className="flex flex-1 flex-col items-center gap-6 bg-mist pb-12">
       <ProjectEditor adapter={state.adapter} />
       <PreviewLinkButton
         fetchLink={() => fetchProjectPreviewLink(params.orgId, params.projectId)}

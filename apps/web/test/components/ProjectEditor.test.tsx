@@ -1,4 +1,4 @@
-import { DEFAULT_FEATURES } from "@mobilio/config";
+﻿import { DEFAULT_FEATURES } from "@mobilio/config";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +21,7 @@ function lookup(dict: MessageDict, key: string): unknown {
 
 // next-intl's real NextIntlClientProvider crashes under Vitest's module resolution
 // ("Cannot read properties of null (reading 'useContext')" from use-intl's
-// IntlProvider) — looks like an RSC/client package-export-condition mismatch specific
+// IntlProvider) â€” looks like an RSC/client package-export-condition mismatch specific
 // to this bundler combination, not something these tests need to prove. Reading
 // straight from the real messages/en.json gives the same real-translation coverage
 // (a missing/renamed key still fails these tests) without depending on next-intl's
@@ -64,7 +64,7 @@ vi.mock("@/lib/apiClient", () => ({
   uploadProjectIcon,
   projectIconUrl,
   // Unused by this file's tests (ENABLE_BUILDS is unset), but ProjectAdapter imports
-  // them unconditionally — must exist so the mocked module has every binding it expects.
+  // them unconditionally â€” must exist so the mocked module has every binding it expects.
   startBuild: vi.fn(),
   listBuilds: vi.fn(),
   getBuild: vi.fn(),
@@ -97,6 +97,20 @@ afterEach(() => {
 });
 
 describe("ProjectEditor with DraftAdapter", () => {
+  it("updates the preview before saving and preserves its iframe across sections", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectEditor adapter={createDraftAdapter("http://proxy.test", baseConfig())} />);
+    const frame = screen.getByTitle("Home");
+    await user.clear(screen.getByLabelText("App name"));
+    await user.type(screen.getByLabelText("App name"), "Live name");
+    expect(screen.getByText("Live name")).toBeVisible();
+    expect(updateDraftConfig).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "App Store" }));
+    expect(screen.getByText("Soon")).toBeVisible();
+    expect(screen.getByTitle("Home")).toBe(frame);
+    await user.click(screen.getByRole("button", { name: "General" }));
+    expect(screen.getByLabelText("App name")).toHaveValue("Live name");
+  });
   it("renders the initial config and has no Builds section (drafts never build)", () => {
     const adapter = createDraftAdapter("http://proxy.test", baseConfig());
     renderWithIntl(<ProjectEditor adapter={adapter} />);
@@ -138,6 +152,7 @@ describe("ProjectEditor with DraftAdapter", () => {
     const adapter = createDraftAdapter("http://proxy.test", baseConfig());
     renderWithIntl(<ProjectEditor adapter={adapter} />);
 
+    await user.click(screen.getByRole("button", { name: "Appearance" }));
     const file = new File(["fake-bytes"], "icon.png", { type: "image/png" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
@@ -185,6 +200,7 @@ describe("ProjectEditor with ProjectAdapter", () => {
     const adapter = createProjectAdapter(ORG_ID, PROJECT_ID, "http://proxy.test", baseConfig());
     renderWithIntl(<ProjectEditor adapter={adapter} />);
 
+    await user.click(screen.getByRole("button", { name: "Appearance" }));
     const file = new File(["fake-bytes"], "icon.png", { type: "image/jpeg" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
@@ -192,3 +208,4 @@ describe("ProjectEditor with ProjectAdapter", () => {
     await waitFor(() => expect(uploadProjectIcon).toHaveBeenCalledWith(ORG_ID, PROJECT_ID, file));
   });
 });
+

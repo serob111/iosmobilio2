@@ -153,7 +153,7 @@ export default function TryPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 bg-zinc-50 pb-12">
+    <div className="flex flex-1 flex-col items-center gap-6 bg-mist pb-12">
       <ProjectEditor adapter={state.adapter} />
       <PreviewLinkButton
         fetchLink={fetchDraftPreviewLink}

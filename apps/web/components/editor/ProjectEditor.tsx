@@ -9,6 +9,10 @@ import { useApiErrorMessage } from "@/lib/errorCodes";
 import { PreviewShell } from "@/components/preview/PreviewShell";
 import type { PreviewDto } from "@/lib/apiClient";
 import type { ProjectEditorAdapter } from "./types";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Panel } from "@/components/ui/Panel";
 import { BuildsBlock } from "./BuildsBlock";
 import { AppleAppSiteAssociation } from "./AppleAppSiteAssociation";
 
@@ -32,7 +36,7 @@ export function ProjectEditor({ adapter }: Props) {
   const apiErrorMessage = useApiErrorMessage();
 
   const [config, setConfig] = useState<ProjectConfig>(adapter.initialConfig);
-  const [savedConfig, setSavedConfig] = useState<ProjectConfig>(adapter.initialConfig);
+  const [section, setSection] = useState("general");
   const [iconVersion, setIconVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -40,8 +44,8 @@ export function ProjectEditor({ adapter }: Props) {
   const [uploadingIcon, setUploadingIcon] = useState(false);
 
   const previewDto = useMemo(
-    () => configToPreviewDto(savedConfig, adapter.iconUrl(iconVersion), adapter.proxyBase),
-    [savedConfig, adapter, iconVersion],
+    () => configToPreviewDto(config, adapter.iconUrl(iconVersion), adapter.proxyBase),
+    [config, adapter, iconVersion],
   );
 
   async function handleSave() {
@@ -51,7 +55,7 @@ export function ProjectEditor({ adapter }: Props) {
     try {
       const saved = await adapter.save(config);
       setConfig(saved);
-      setSavedConfig(saved);
+
       setSaveMessage(t("saved"));
     } catch (error) {
       setSaveError(apiErrorMessage(error));
@@ -81,57 +85,50 @@ export function ProjectEditor({ adapter }: Props) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-8 px-4 py-8 lg:flex-row lg:items-start lg:justify-center">
-      <div className="w-full max-w-xl space-y-8">
-        <section className="flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- remote signed URL, not a static asset */}
-          <img
-            src={adapter.iconUrl(iconVersion)}
-            alt=""
-            crossOrigin="use-credentials"
-            className="h-16 w-16 rounded-xl border border-zinc-200 object-cover"
-          />
-          <label className="cursor-pointer rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-            {uploadingIcon ? t("uploadingIcon") : t("replaceIcon")}
-            <input type="file" accept="image/png,image/jpeg" className="hidden" disabled={uploadingIcon} onChange={handleIconUpload} />
-          </label>
-        </section>
-
-        <section>
-          <label className="block text-sm font-medium text-zinc-700">{t("nameLabel")}</label>
-          <input
-            type="text"
-            value={config.name}
-            onChange={(e) => setConfig((c) => ({ ...c, name: e.target.value }))}
-            maxLength={50}
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          />
-        </section>
-
-        <ThemeEditor config={config} onChange={(theme) => setConfig((c) => ({ ...c, theme }))} />
-
-        <TabsEditor tabs={config.tabs} onChange={updateTabs} />
-
-        <FeaturesEditor config={config} onChange={(features) => setConfig((c) => ({ ...c, features }))} />
-
-        <section className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded-full bg-[#4B2BE0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#3d22b8] disabled:opacity-50"
-          >
-            {saving ? t("saving") : t("save")}
-          </button>
-          {saveMessage ? <span className="text-sm text-green-600">{saveMessage}</span> : null}
-          {saveError ? <span className="text-sm text-red-600">{saveError}</span> : null}
-        </section>
-
-        {adapter.builds ? <BuildsBlock builds={adapter.builds} /> : null}
-      </div>
-
-      <div className="flex w-full justify-center lg:w-auto">
-        <PreviewShell dto={previewDto} />
+    <div className="w-full min-w-0 bg-mist text-ink">
+      <nav aria-label={t("sectionsLabel")} className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap gap-1 px-4 sm:px-8">
+          {["general", "appearance", "features", "test", "store"].map((id) => (
+            <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)} className={"min-h-12 border-b-[3px] px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-violet " + (section === id ? "border-violet text-ink" : "border-transparent text-slate hover:text-violet")}>{t("sections." + id)}</button>
+          ))}
+        </div>
+      </nav>
+      <div className="mx-auto grid w-full max-w-[1320px] min-w-0 gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:py-8">
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="break-words font-[family-name:var(--font-unbounded)] text-2xl font-extrabold">{t("sections." + section)}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              {saveMessage ? <span role="status" className="text-sm text-success">{saveMessage}</span> : null}
+              <Button size="sm" loading={saving} onClick={handleSave}>{saving ? t("saving") : t("save")}</Button>
+            </div>
+          </div>
+          {saveError ? <p role="alert" className="text-sm text-danger">{saveError}</p> : null}
+          {section === "general" ? <>
+            <Panel className="space-y-5 p-5 sm:p-7">
+              <h2 className="text-lg font-bold">{t("yourApp")}</h2>
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <Field label={t("nameLabel")}><Input className="min-w-0 w-full" value={config.name} maxLength={50} onChange={(e) => setConfig((c) => ({ ...c, name: e.target.value }))} /></Field>
+                {config.source.type === "url" ? <Field label={t("website")}><Input className="min-w-0 w-full" type="url" value={config.source.url} onChange={(e) => setConfig((c) => ({ ...c, source: { type: "url", url: e.target.value } }))} /></Field> : null}
+              </div>
+              <ThemeEditor config={config} onChange={(theme) => setConfig((c) => ({ ...c, theme }))} />
+            </Panel>
+            <Panel className="p-5 sm:p-7"><TabsEditor tabs={config.tabs} onChange={updateTabs} /></Panel>
+          </> : null}
+          {section === "appearance" ? <Panel className="space-y-5 p-5 sm:p-7">
+            <h2 className="text-lg font-bold">{t("appIcon")}</h2>
+            {/* eslint-disable-next-line @next/next/no-img-element -- authenticated project icon */}
+            <img src={adapter.iconUrl(iconVersion)} alt="" crossOrigin="use-credentials" className="h-24 w-24 rounded-[24px] object-cover" />
+            <Field label={uploadingIcon ? t("uploadingIcon") : t("replaceIcon")}><Input type="file" accept="image/png,image/jpeg" disabled={uploadingIcon} onChange={handleIconUpload} className="h-auto w-full min-w-0 py-3" /></Field>
+          </Panel> : null}
+          {section === "features" ? <Panel className="p-5 sm:p-7"><FeaturesEditor config={config} onChange={(features) => setConfig((c) => ({ ...c, features }))} /></Panel> : null}
+          {section === "test" ? adapter.builds ? <BuildsBlock builds={adapter.builds} /> : <Panel className="p-7"><p className="text-slate">{t("draftBuildHint")}</p></Panel> : null}
+          {section === "store" ? <Panel className="space-y-3 p-7"><span className="inline-block rounded-pill bg-lilac px-3 py-1 text-sm font-semibold text-violet">{t("soon")}</span><h2 className="text-xl font-bold">{t("storeTitle")}</h2><p className="text-slate">{t("storeDescription")}</p></Panel> : null}
+        </div>
+        <aside aria-label={t("livePreview")} className="min-w-0 rounded-[32px] bg-violet p-4 text-white sm:p-6 lg:sticky lg:top-6">
+          <p className="mb-5 text-sm font-semibold">{t("livePreview")}</p>
+          <div className="editor-preview"><PreviewShell dto={previewDto} /></div>
+          <p className="mt-4 text-center text-sm">{t("previewUpdates")}</p>
+        </aside>
       </div>
     </div>
   );
@@ -141,9 +138,9 @@ function ThemeEditor({ config, onChange }: { config: ProjectConfig; onChange: (t
   const t = useTranslations("editor");
   return (
     <section>
-      <h2 className="text-sm font-semibold text-zinc-900">{t("themeSection")}</h2>
+      <h2 className="text-sm font-semibold text-ink">{t("themeSection")}</h2>
       <div className="mt-3 flex flex-wrap gap-6">
-        <label className="flex flex-col gap-1 text-sm text-zinc-700">
+        <label className="flex flex-col gap-1 text-sm text-slate">
           {t("primaryColor")}
           <div className="flex items-center gap-2">
             <input
@@ -160,7 +157,7 @@ function ThemeEditor({ config, onChange }: { config: ProjectConfig; onChange: (t
             />
           </div>
         </label>
-        <label className="flex flex-col gap-1 text-sm text-zinc-700">
+        <label className="flex flex-col gap-1 text-sm text-slate">
           {t("backgroundColor")}
           <div className="flex items-center gap-2">
             <input
@@ -177,7 +174,7 @@ function ThemeEditor({ config, onChange }: { config: ProjectConfig; onChange: (t
             />
           </div>
         </label>
-        <label className="flex flex-col gap-1 text-sm text-zinc-700">
+        <label className="flex flex-col gap-1 text-sm text-slate">
           {t("statusBarLabel")}
           <select
             value={config.theme.statusBar}
@@ -219,7 +216,7 @@ function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: Ed
 
   return (
     <section>
-      <h2 className="text-sm font-semibold text-zinc-900">{t("tabsSection")}</h2>
+      <h2 className="text-sm font-semibold text-ink">{t("tabsSection")}</h2>
       <ul className="mt-3 space-y-2">
         {tabs.map((tab, index) => (
           <li
@@ -232,7 +229,7 @@ function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: Ed
               if (dragIndex !== null && dragIndex !== index) moveTab(dragIndex, index);
               setDragIndex(null);
             }}
-            className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white p-2"
+            className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl bg-mist-soft p-3"
           >
             <span className="cursor-grab select-none text-zinc-400" aria-hidden="true">
               ⠿
@@ -254,7 +251,7 @@ function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: Ed
                 placeholder={t("tabPathLabel")}
                 value={tab.path ?? ""}
                 onChange={(e) => updateTab(index, { path: e.target.value })}
-                className="flex-1 rounded border border-zinc-300 px-2 py-1 text-sm"
+                className="min-w-0 flex-1 rounded-field border border-line px-2 py-2 text-sm"
               />
             )}
             <select
@@ -309,8 +306,8 @@ function FeaturesEditor({
   const features = config.features;
   return (
     <section>
-      <h2 className="text-sm font-semibold text-zinc-900">{t("featuresSection")}</h2>
-      <div className="mt-3 flex flex-col gap-2 text-sm text-zinc-700">
+      <h2 className="text-sm font-semibold text-ink">{t("featuresSection")}</h2>
+      <div className="mt-3 flex flex-col gap-2 text-sm text-slate">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={features.offline} onChange={(e) => onChange({ ...features, offline: e.target.checked })} />
           {t("featureOffline")}
