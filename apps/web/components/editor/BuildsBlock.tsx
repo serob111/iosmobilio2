@@ -71,15 +71,15 @@ function BuildProgress({ steps }: { steps: BuildStepTiming[] }) {
   const grouped = groupStepTimings(steps);
   if (grouped.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-1 text-xs text-zinc-600">
-      <li className="font-semibold text-zinc-700">{t("progress")}</li>
+    <ul className="flex flex-col gap-1 text-xs text-white/80">
+      <li className="font-semibold text-white/90">{t("progress")}</li>
       {grouped.map(({ group, durationMs }) => (
         <li key={group} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="text-green-600">
+          <span aria-hidden="true" className="text-lime">
             ✓
           </span>
           <span>{t(`steps.${group}`)}</span>
-          <span className="text-zinc-400">{formatDuration(durationMs)}</span>
+          <span className="text-white/60">{formatDuration(durationMs)}</span>
         </li>
       ))}
     </ul>
@@ -157,38 +157,38 @@ export function BuildsBlock({ builds }: { builds: Builds }) {
   };
 
   return (
-    <section data-testid="builds-block" className="rounded-xl border border-zinc-200 p-4">
-      <h2 className="text-sm font-semibold text-zinc-900">{t("title")}</h2>
+    <section data-testid="builds-block" className="rounded-[28px] bg-ink p-5 text-white sm:p-7">
+      <h2 className="font-[family-name:var(--font-unbounded)] text-xl font-bold">{t("title")}</h2>
       <div className="mt-3 flex flex-col gap-2">
-        {latest ? <p className="text-sm text-zinc-700">{statusLabel[latest.status]}</p> : null}
+        {latest ? <p className="text-sm text-white/90">{statusLabel[latest.status]}</p> : null}
         {latest && RUNNING_STATUSES.includes(latest.status) ? <BuildProgress steps={latest.stepTimings ?? []} /> : null}
         {!latest || latest.status === "done" || latest.status === "failed" ? (
           <button
             type="button"
             onClick={handleStart}
             disabled={starting || (!!latest && RUNNING_STATUSES.includes(latest.status))}
-            className="w-fit rounded-full border border-zinc-300 px-5 py-2 text-sm font-semibold text-[#17112E] hover:bg-zinc-50 disabled:opacity-50"
+            className="mt-3 min-h-[52px] w-full rounded-pill bg-lime px-6 py-3 text-base font-bold text-ink hover:opacity-90 disabled:opacity-50 sm:w-fit"
           >
             {starting ? t("starting") : t("start")}
           </button>
         ) : null}
         {latest?.status === "done" ? (
           <>
-            <a href={builds.installUrl(latest.id)} className="w-fit text-sm font-semibold text-[#4B2BE0] underline">
+            <a href={builds.installUrl(latest.id)} className="mt-3 inline-flex min-h-12 w-fit items-center rounded-pill bg-white px-5 text-sm font-semibold text-ink">
               {t("installOnIphone")}
             </a>
-            <a href={builds.ipaUrl(latest.id)} className="w-fit text-xs font-medium text-zinc-500 underline">
+            <a href={builds.ipaUrl(latest.id)} className="w-fit text-xs font-medium text-white/70 underline">
               {t("downloadIpa")}
             </a>
-            <p className="text-xs text-zinc-500">{t("disclaimer")}</p>
+            <p className="text-xs text-white/70">{t("disclaimer")}</p>
           </>
         ) : null}
         {latest?.status === "failed" && latest.error ? (
-          <p className="text-sm text-red-600">
+          <p className="text-sm text-[#ffb4b4]">
             {t("error")}: {latest.error}
           </p>
         ) : null}
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? <p className="text-sm text-[#ffb4b4]">{error}</p> : null}
       </div>
     </section>
   );
