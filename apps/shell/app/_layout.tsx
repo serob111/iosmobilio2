@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConfigProvider } from '../src/config/ConfigContext';
+import { AppLockGate } from '../src/lock/AppLockGate';
 
 // Keeps the neutral native launch screen up until BrandSplash (app/index.tsx) has read
 // mobilio/config.json and has something brand-correct to show in its place — without
@@ -17,7 +18,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ConfigProvider>
         <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <AppLockGate>
+          <Stack screenOptions={{ headerShown: false }} />
+        </AppLockGate>
       </ConfigProvider>
     </SafeAreaProvider>
   );
