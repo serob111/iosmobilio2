@@ -209,13 +209,75 @@ Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
   own App Store submission needs this stage's native features (guideline 4.2) and a
   `RemoteConfigSource` (`3a3b193`).
 
-### Фаза 2 — Face ID + sign-in — next
+### Фаза 2 — Face ID + sign-in — done (`3262920`..`c1edc34`)
 
-Local Face ID lock, `webcredentials` Face ID sign-in (AASA endpoint + live
-verification against the client's site), social sign-in via
-`ASWebAuthenticationSession` with an https callback.
+- **`faceIdLock`**: `apps/shell/src/lock/` — `faceIdLock.ts` (pure `shouldLockOnLaunch`/
+  `shouldLockAfterBackground`, `authenticate()` wrapping `expo-local-authentication`'s
+  `authenticateAsync` with `disableDeviceFallback: false` — the device passcode fallback
+  the spec asked for is iOS's own built-in behavior there, not extra code), `useAppLock`
+  (an `AppState` `background`→`active` transition re-locks past
+  `afterBackgroundMinutes`; deliberately ignores `inactive`, which iOS also reports for
+  transient interruptions like the Face ID prompt itself), `LockScreen` (app-styled,
+  theme/name from config), `AppLockGate` wrapping the whole `<Stack>` in
+  `app/_layout.tsx` — every launch with `onLaunch: true` locks immediately, including
+  first run, matching the spec literally (`3262920`).
+- **`faceIdSignIn` (API half)**: `apps/api/src/projects/aasa.ts` — `buildAasaDocument`
+  (the exact `apple-app-site-association` JSON a client hosts at
+  `/.well-known/apple-app-site-association`: `applinks` when `deepLinks` is on,
+  `webcredentials` when `faceIdSignIn` is on, our own `APPLE_TEAM_ID` since every client
+  is signed under Mobilio's Ad Hoc account today) and `checkClientAasa` (fetches the
+  client's real file via `safeFetch`, confirms it actually grants this app's appID).
+  `GET .../aasa` + `GET .../aasa/status?refresh=` (Redis-cached 10 min,
+  `AasaCheckCacheService`) added to `ProjectsModule` — the status function for the
+  editor the spec asked for; the editor screen itself is Codex's (`e8b9331`).
+  `APPLE_TEAM_ID` isn't provisioned yet (see Open questions), so this 500s until it is —
+  expected, not a bug, same posture as `packages/apple`'s own env validation.
+  No shell-side code needed beyond what Фаза 1 already wired (webcredentials
+  entitlement + WKWebView's own Keychain/AutoFill — "just works" once the entitlement
+  and AASA agree).
+- **`socialSignIn`**: `apps/shell/src/auth/socialSignIn.ts` — intercepts WebView
+  navigation to `accounts.google.com`/`appleid.apple.com`/`facebook.com`'s
+  `/dialog/oauth` (extensible `PROVIDER_MATCHERS` list), resolves the client-domain
+  callback target from the provider URL's own `redirect_uri`/`redirect_url`/`continue`
+  param (never invents one), and on iOS 17.4+ (`supportsHttpsCallback`) runs it through
+  **expo-web-browser's own `openAuthSessionAsync(..., { preferUniversalLinks: true })`**
+  — confirmed by reading `node_modules/expo-web-browser/ios/WebAuthSession.swift` that
+  this is exactly `ASWebAuthenticationSession.Callback.https` on iOS 17.4+/macOS 14.4+
+  under the hood. **No bespoke Expo Modules API native module was written** — the spec's
+  "if a native module is needed, build one" condition turned out not to apply:
+  expo-web-browser is already a shell dependency and already implements this exact
+  mechanism. Below 17.4, or when no callback target resolves, falls back to a plain
+  Safari open with a clear in-app message (en/ru). Wired into
+  `WebViewScreen.tsx`'s `onShouldStartLoadWithRequest`, loading the resulting callback
+  URL back into the WebView via a small piece of state so the client's site finishes
+  sign-in in its own session (`c1edc34`).
+- **Real correctness fix found while implementing socialSignIn**: Apple validates
+  `ASWebAuthenticationSession`'s https callback against the *same* Shared Web
+  Credentials relationship (`webcredentials:` associated domain + the client's AASA
+  `webcredentials` section) that `faceIdSignIn`'s autofill uses — there's no separate
+  associated-domains service type for it. Фаза 1's `resolveAssociatedDomains` only
+  granted `webcredentials:` when `faceIdSignIn.enabled`, so a project with
+  `socialSignIn` enabled but not `faceIdSignIn` would have shipped a build where the
+  https callback silently could never fire. Fixed: `webcredentialsDomains` is now
+  granted when *either* feature is enabled (`0725342`).
+- Tests: `apps/shell` 90/90 (faceIdLock 13, useAppLock 6, socialSignIn 22, rest
+  pre-existing), coverage 98.5%/93.9%/100%/98.5% (stmts/branch/funcs/lines) on the
+  newly-covered files, all ≥80%. `apps/api` 600 passed / 98 skipped (live-infra, as
+  usual) / 1 pre-existing failure unrelated to this phase (`scripts/migrate-legacy-
+  projects.spec.ts` — `DATABASE_URL` set in this sandbox with no live Postgres behind
+  it; not touched by this phase). `packages/repacker` 98/104 (6 skipped — no live
+  `rcodesign` locally, same as always). `apps/shell`/`apps/api`/`packages/repacker`
+  typecheck and lint clean.
+- **Not verified for real**: no live Apple Developer account yet (`APPLE_TEAM_ID`/ASC
+  credentials not provisioned — see Open questions), so AASA generation/check and the
+  socialSignIn https-callback path are verified by unit tests + reading Apple's/Expo's
+  own source only, not against a real device, a real client domain, or a real OAuth
+  provider. The native Swift side of `openAuthSessionAsync` itself is Expo's own
+  shipped, already-tested code, not something this phase wrote — lower risk than a
+  from-scratch native module would have been, but still only exercised for real once
+  Фаза 5 builds `shell-v0.2.0` and it's tried against an actual signed app.
 
-### Фаза 3 — remaining features — not started
+### Фаза 3 — remaining features — next
 
 Scanner, camera/location in-WebView, rating prompt, Quick Actions, anonymous
 analytics (install/open/page_view, public ingest endpoint), shell Sentry.
