@@ -102,10 +102,23 @@ export async function writePermissionLocalizations(appDir: string, strings: Loca
   }
 }
 
-/** Bare client domains (no "applinks:"/"webcredentials:" prefix) for each associated-domains service this project's enabled features need. */
+/**
+ * Bare client domains (no "applinks:"/"webcredentials:" prefix) for each
+ * associated-domains service this project's enabled features need.
+ *
+ * `socialSignIn` also needs `webcredentials:`, not just `faceIdSignIn` — its https
+ * callback (`ASWebAuthenticationSession.Callback.https`, apps/shell's
+ * src/auth/socialSignIn.ts via expo-web-browser's `preferUniversalLinks`) is validated
+ * by Apple against the very same Shared Web Credentials relationship
+ * (app's `webcredentials:` entitlement + the client site's own AASA `webcredentials`
+ * section) that faceIdSignIn's Face ID autofill uses — there is no separate
+ * associated-domains service type for it. A project can enable socialSignIn without
+ * faceIdSignIn, so this can't just key off faceIdSignIn alone.
+ */
 export function resolveAssociatedDomains(config: ProjectConfig): { applinksDomains: string[]; webcredentialsDomains: string[] } {
+  const needsWebcredentials = config.features.faceIdSignIn.enabled || config.features.socialSignIn.enabled;
   return {
     applinksDomains: config.features.deepLinks ? config.allowedDomains : [],
-    webcredentialsDomains: config.features.faceIdSignIn.enabled ? config.allowedDomains : [],
+    webcredentialsDomains: needsWebcredentials ? config.allowedDomains : [],
   };
 }

@@ -18,6 +18,7 @@ function featuresWith(overrides: Partial<ProjectConfigFeatures>): ProjectConfigF
 
 const FACE_ID_LOCK_ON = { faceIdLock: { ...DEFAULT_FEATURES.faceIdLock, enabled: true } };
 const FACE_ID_SIGNIN_ON = { faceIdSignIn: { ...DEFAULT_FEATURES.faceIdSignIn, enabled: true } };
+const SOCIAL_SIGNIN_ON = { socialSignIn: { ...DEFAULT_FEATURES.socialSignIn, enabled: true, providers: ['google' as const] } };
 const CAMERA_UPLOADS_ON = { cameraUploads: { ...DEFAULT_FEATURES.cameraUploads, enabled: true } };
 const SCANNER_ON = { scanner: { ...DEFAULT_FEATURES.scanner, enabled: true } };
 const LOCATION_ON = { location: { ...DEFAULT_FEATURES.location, enabled: true } };
@@ -184,6 +185,20 @@ describe('resolveAssociatedDomains', () => {
   it('includes both when deepLinks and faceIdSignIn are both enabled', () => {
     expect(resolveAssociatedDomains(configWith({ deepLinks: true, ...FACE_ID_SIGNIN_ON }))).toEqual({
       applinksDomains: ['cafe-mobilio.example'],
+      webcredentialsDomains: ['cafe-mobilio.example'],
+    });
+  });
+
+  it('includes webcredentials domains when only socialSignIn is enabled, even without faceIdSignIn', () => {
+    expect(resolveAssociatedDomains(configWith(SOCIAL_SIGNIN_ON))).toEqual({
+      applinksDomains: [],
+      webcredentialsDomains: ['cafe-mobilio.example'],
+    });
+  });
+
+  it('does not double up webcredentials domains when both faceIdSignIn and socialSignIn are enabled', () => {
+    expect(resolveAssociatedDomains(configWith({ ...FACE_ID_SIGNIN_ON, ...SOCIAL_SIGNIN_ON }))).toEqual({
+      applinksDomains: [],
       webcredentialsDomains: ['cafe-mobilio.example'],
     });
   });
