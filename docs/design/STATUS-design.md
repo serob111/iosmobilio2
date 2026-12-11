@@ -5,8 +5,12 @@ This file is the status source for the `design-web` branch. The main stage-3 ses
 
 ## Current phase
 
-Part A is complete and paused pending the owner's next signal. Do not start new screens.
-The branch was synchronized with `origin/stage-3` in `4e895be`.
+Part B is complete. Stop after this phase report; the full repository/service run awaits
+the owner's signal. Part A remains complete (see its screen list below).
+The branch was synchronized with `origin/stage-4` at `105813b`.
+
+The compatibility fix `252a00d` was pushed as [PR #7](https://github.com/serob111/iosmobilio2/pull/7),
+`design-web` to `stage-4`. Part B commits remain local so this PR contains only that fix.
 
 ## Completed Part A work
 
@@ -110,3 +114,65 @@ of the latest infrastructure change:
   build runner.
 
 No real Apple service or GitHub Actions run was performed in that prior validation.
+
+
+## Part B editor — completed 2026-12-11
+
+### Commits
+
+- Compatibility infrastructure: `252a00d` — canonical native IDs, landing icons/copy,
+  fixtures; jest-axe was already declared and installed. Web coverage passed 175 tests.
+- General, editor navigation and App Store Soon: `6c68ff4` — five sections and live preview.
+- Appearance: `804a275` — icon, launch, onboarding, offline, internal domains and persistence.
+- Features: `db25c65` — canonical cards, plan/status badges, settings, permission copy,
+  scanner preview and server field errors.
+- Test on iPhone: `3b742ae` — Vivid presentation of the existing build/install flow.
+- Responsive review: `2900ddf` — account header, readable mobile tab fields, field errors,
+  preview sizing and targeted production screenshot verification.
+
+### Contract and service boundary
+
+- Added optional `nativeScreens.launch.showName` and `nativeScreens.offline.message`
+  in packages/config, as approved by the owner. They persist through existing config PUTs
+  and render in the web preview; shell consumption remains a stage-4 integration task.
+- Config parsing retains existing error strings and additionally provides structured
+  `{path, code}` issues. Project/draft validation responses and the HTTP exception filter
+  expose those issues; the web client associates them with localized field errors.
+- No database schema changes or migrations. No build/repack/release code changed.
+- Face ID sign-in intentionally has only its toggle and the approved file-upload
+  explanation. File download and verification await the phase-2 endpoint.
+
+### Visual evidence and deliberate differences
+
+All files below are in `docs/design/implemented/`, captured from `next build` / `next start`:
+
+- `editor-general-{1440,390}-en.png`
+- `editor-appearance-{1440,390}-en.png`
+- `editor-features-{1440,390}-en.png`
+- `editor-test-iphone-{1440,390}-en.png`
+- `editor-app-store-{1440,390}-en.png`
+- `editor-features-1440-ru.png`
+- `editor-features-expanded-1440-{en,ru}.png` — socialSignIn and quickActions expanded.
+
+The explicit brief takes precedence over the reference layout: preview is on the right
+on desktop and below the form on mobile; five editor sections replace the combined mockup.
+Mobile navigation wraps. Editable tab labels and ordering actions make the form taller
+than the static mockup. Saving remains explicit through the existing PUT. The preview
+uses the website content, not a decorative mock storefront. Features has no supplied
+screen and follows Foundations colors, typography, panels and controls.
+
+### Validation and limits
+
+- apps/web typecheck and lint: passed.
+- apps/web Vitest with coverage, after final responsive changes: **184/184**, 38 files.
+  Coverage: statements/lines 86.92%, branches 82.14%, functions 93.93%.
+- Production Next build: passed (existing middleware deprecation warning).
+- Targeted Playwright script `apps/web/e2e/capture-editor.mjs`: passed all five sections
+  in en/ru at 1440, 390 and 320; no horizontal overflow or browser errors. Reduced motion
+  enabled. Expanded social/quick-action settings, schema-validated PUT and /try verified.
+- Vitest uses MSW/fakes; production screenshots use API/site fixtures with the real config
+  schema. This is not the full Playwright integration suite. No real local PostgreSQL,
+  Redis, S3, Apple service or GitHub Actions verification was performed for Part B.
+- Full monorepo tests and live-service E2E remain unrun pending the owner's signal.
+
+Visual review details: [design-qa.md](design-qa.md).
