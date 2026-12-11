@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { File, Paths } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
@@ -7,8 +7,10 @@ import { useNetworkState } from 'expo-network';
 import type { ProjectConfig } from '@mobilio/config';
 import { OfflineScreen } from './OfflineScreen';
 import { BRIDGE_INJECTED_JS, handleBridgeMessage } from '../bridge/nativeBridge';
+import { handleSocialSignInNavigation, shouldInterceptForSocialSignIn, type SocialSignInDeps } from '../auth/socialSignIn';
 import { apiBaseUrl, isWeb } from '../lib/env';
 import { pushLog } from '../lib/debugLog';
+import { t } from '../i18n';
 
 type Tab = ProjectConfig['tabs'][number];
 
@@ -30,6 +32,33 @@ function resolveUrlTarget(config: ProjectConfig, tab: Tab): string | null {
   }
 }
 
+/**
+ * `preferUniversalLinks: true` is what makes expo-web-browser's `openAuthSessionAsync`
+ * use `ASWebAuthenticationSession.Callback.https` on iOS 17.4+ instead of a
+ * custom-URL-scheme callback — see node_modules/expo-web-browser/ios/WebAuthSession.swift.
+ * No bespoke native module needed; expo-web-browser is already a shell dependency.
+ */
+function buildSocialSignInDeps(onCallbackUrl: (url: string) => void): SocialSignInDeps {
+  return {
+    authenticateWithHttpsCallback: async (authUrl, callbackUrl) => {
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, callbackUrl, {
+        preferUniversalLinks: true,
+      });
+      return result.type === 'success' ? result.url : null;
+    },
+    openInSafari: async (url) => {
+      await WebBrowser.openBrowserAsync(url);
+    },
+    loadUrlInWebView: onCallbackUrl,
+    showUnsupportedMessage: () => {
+      const strings = t('socialSignIn');
+      Alert.alert(strings.unsupportedTitle, strings.unsupportedMessage);
+    },
+    platformOS: Platform.OS,
+    platformVersion: Platform.Version,
+  };
+}
+
 export function WebViewScreen({ tab, config }: Props) {
   const webviewRef = useRef<WebView>(null);
   const network = useNetworkState();
@@ -37,6 +66,16 @@ export function WebViewScreen({ tab, config }: Props) {
   const [loadError, setLoadError] = useState(false);
   // undefined = still checking the bundle, null = not found, string = resolved file:// uri
   const [htmlUri, setHtmlUri] = useState<string | null | undefined>(undefined);
+  // Set once a socialSignIn round-trip completes — the WebView then loads this instead
+  // of the tab's own target, so the client's site can finish signing in in its own
+  // session. Reset on tab change (React's "adjusting state when a prop changes"
+  // pattern, not an effect) so switching tabs doesn't carry a stale callback over.
+  const [socialCallbackUri, setSocialCallbackUri] = useState<string | null>(null);
+  const [lastTab, setLastTab] = useState(tab);
+  if (tab !== lastTab) {
+    setLastTab(tab);
+    setSocialCallbackUri(null);
+  }
 
   const urlTarget = useMemo(() => resolveUrlTarget(config, tab), [config, tab]);
 
@@ -121,8 +160,9 @@ export function WebViewScreen({ tab, config }: Props) {
     );
   }
 
-  const source =
-    config.source.type === 'html' && htmlUri
+  const source = socialCallbackUri
+    ? { uri: socialCallbackUri }
+    : config.source.type === 'html' && htmlUri
       ? { uri: htmlUri, baseUrl: htmlUri.replace(/[^/]+$/, '') }
       : { uri: urlTarget ?? '' };
 
@@ -139,6 +179,10 @@ export function WebViewScreen({ tab, config }: Props) {
       }}
       onShouldStartLoadWithRequest={(request) => {
         if (config.source.type !== 'url') return true;
+        if (shouldInterceptForSocialSignIn(request.url, config)) {
+          void handleSocialSignInNavigation(request.url, config, buildSocialSignInDeps(setSocialCallbackUri));
+          return false;
+        }
         try {
           const hostname = new URL(request.url).hostname;
           if (isAllowedHost(hostname, config.allowedDomains)) return true;
