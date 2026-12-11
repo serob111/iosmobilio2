@@ -11,6 +11,7 @@ import type { PreviewDto } from "@/lib/apiClient";
 import type { ProjectEditorAdapter } from "./types";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { BuildsBlock } from "./BuildsBlock";
@@ -122,16 +123,16 @@ export function ProjectEditor({ adapter }: Props) {
                 <Field label={t("nameLabel")} error={fieldErrors.name}><Input className="min-w-0 w-full" value={config.name} maxLength={50} onChange={(e) => setConfig((c) => ({ ...c, name: e.target.value }))} /></Field>
                 {config.source.type === "url" ? <Field label={t("website")} error={fieldErrors["source.url"]}><Input className="min-w-0 w-full" type="url" value={config.source.url} onChange={(e) => setConfig((c) => ({ ...c, source: { type: "url", url: e.target.value } }))} /></Field> : null}
               </div>
-              <ThemeEditor config={config} onChange={(theme) => setConfig((c) => ({ ...c, theme }))} />
+              <ThemeEditor errors={fieldErrors} config={config} onChange={(theme) => setConfig((c) => ({ ...c, theme }))} />
             </Panel>
-            <Panel className="p-5 sm:p-7"><TabsEditor tabs={config.tabs} onChange={updateTabs} /></Panel>
+            <Panel className="p-5 sm:p-7"><TabsEditor errors={fieldErrors} tabs={config.tabs} onChange={updateTabs} /></Panel>
           </> : null}
           {section === "appearance" ? <AppearanceEditor errors={fieldErrors} config={config} onChange={setConfig} iconUrl={adapter.iconUrl(iconVersion)} uploading={uploadingIcon} onUpload={handleIconUpload} /> : null}
           {section === "features" ? <NativeFeaturesEditor features={config.features} errors={fieldErrors} onChange={(features) => setConfig((c) => ({ ...c, features }))} /> : null}
           {section === "test" ? adapter.builds ? <BuildsBlock builds={adapter.builds} /> : <Panel className="p-7"><p className="text-slate">{t("draftBuildHint")}</p></Panel> : null}
           {section === "store" ? <Panel className="space-y-3 p-7"><span className="inline-block rounded-pill bg-lilac px-3 py-1 text-sm font-semibold text-violet">{t("soon")}</span><h2 className="text-xl font-bold">{t("storeTitle")}</h2><p className="text-slate">{t("storeDescription")}</p></Panel> : null}
         </div>
-        <aside aria-label={t("livePreview")} className="min-w-0 rounded-[32px] bg-violet p-4 text-white sm:p-6 lg:sticky lg:top-6">
+        <aside aria-label={t("livePreview")} className={"min-w-0 self-start rounded-[32px] p-4 text-white sm:p-6 lg:sticky lg:top-6 " + (section === "appearance" ? "bg-ink" : "bg-violet")}>
           <p className="mb-5 text-sm font-semibold">{t("livePreview")}</p>
           {section === "appearance" ? <div className="mb-4 flex flex-wrap gap-2">{["home", "launch", "welcome", "offline"].map((view) => <button key={view} type="button" aria-pressed={previewScreen === view} onClick={() => setPreviewScreen(view)} className={"rounded-pill px-3 py-2 text-sm font-semibold " + (previewScreen === view ? "bg-white text-ink" : "bg-ink/30 text-white")}>{t("previewScreens." + view)}</button>)}</div> : null}
           <div className="editor-preview"><PreviewShell dto={previewDto} scanner={config.features.scanner.enabled && config.features.scanner.placement === "tab"} overlay={section === "appearance" && previewScreen !== "home" ? <div className="flex h-full flex-col items-center justify-center gap-5 p-6 text-center text-ink" style={{ background: config.theme.background }}>
@@ -148,63 +149,21 @@ export function ProjectEditor({ adapter }: Props) {
   );
 }
 
-function ThemeEditor({ config, onChange }: { config: ProjectConfig; onChange: (theme: ProjectConfig["theme"]) => void }) {
+function ThemeEditor({ config, onChange, errors }: { config: ProjectConfig; onChange: (theme: ProjectConfig["theme"]) => void; errors: Record<string, string> }) {
   const t = useTranslations("editor");
-  return (
-    <section>
-      <h2 className="text-sm font-semibold text-ink">{t("themeSection")}</h2>
-      <div className="mt-3 flex flex-wrap gap-6">
-        <label className="flex flex-col gap-1 text-sm text-slate">
-          {t("primaryColor")}
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={config.theme.primary}
-              onChange={(e) => onChange({ ...config.theme, primary: e.target.value })}
-              className="h-9 w-9 cursor-pointer rounded border border-zinc-300"
-            />
-            <input
-              type="text"
-              value={config.theme.primary}
-              onChange={(e) => onChange({ ...config.theme, primary: e.target.value })}
-              className="w-24 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            />
-          </div>
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-slate">
-          {t("backgroundColor")}
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={config.theme.background}
-              onChange={(e) => onChange({ ...config.theme, background: e.target.value })}
-              className="h-9 w-9 cursor-pointer rounded border border-zinc-300"
-            />
-            <input
-              type="text"
-              value={config.theme.background}
-              onChange={(e) => onChange({ ...config.theme, background: e.target.value })}
-              className="w-24 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            />
-          </div>
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-slate">
-          {t("statusBarLabel")}
-          <select
-            value={config.theme.statusBar}
-            onChange={(e) => onChange({ ...config.theme, statusBar: e.target.value as "dark" | "light" })}
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-          >
-            <option value="dark">{t("statusBarDark")}</option>
-            <option value="light">{t("statusBarLight")}</option>
-          </select>
-        </label>
-      </div>
-    </section>
-  );
+  return <section className="space-y-3">
+    <h2 className="text-sm font-semibold text-ink">{t("themeSection")}</h2>
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <Field label={t("primaryColor")} error={errors["theme.primary"]}><Input className="w-full min-w-0" value={config.theme.primary} maxLength={7} onChange={(e) => onChange({ ...config.theme, primary: e.target.value })} /></Field>
+      <Field label={t("statusBarLabel")} error={errors["theme.statusBar"]}><Select className="w-full min-w-0" value={config.theme.statusBar} onChange={(e) => onChange({ ...config.theme, statusBar: e.target.value as "dark" | "light" })}><option value="dark">{t("statusBarDark")}</option><option value="light">{t("statusBarLight")}</option></Select></Field>
+    </div>
+    <div className="flex flex-wrap gap-3">
+      {["#4B2BE0", "#EF7848", "#087F68", "#C71054", "#17112E"].map((color) => <button key={color} type="button" aria-label={t("primaryColor") + " " + color} aria-pressed={config.theme.primary.toLowerCase() === color.toLowerCase()} onClick={() => onChange({ ...config.theme, primary: color })} className="h-10 w-10 rounded-full border border-line ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-violet focus-visible:outline-2 focus-visible:outline-violet" style={{ background: color }} />)}
+    </div>
+  </section>;
 }
 
-function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: EditorTab[]) => void }) {
+function TabsEditor({ tabs, onChange, errors }: { tabs: EditorTab[]; onChange: (tabs: EditorTab[]) => void; errors: Record<string, string> }) {
   const t = useTranslations("editor");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
@@ -243,57 +202,20 @@ function TabsEditor({ tabs, onChange }: { tabs: EditorTab[]; onChange: (tabs: Ed
               if (dragIndex !== null && dragIndex !== index) moveTab(dragIndex, index);
               setDragIndex(null);
             }}
-            className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl bg-mist-soft p-3"
+            className="min-w-0 space-y-3 rounded-2xl bg-mist-soft p-3"
           >
-            <span className="cursor-grab select-none text-zinc-400" aria-hidden="true">
-              ⠿
-            </span>
-            <input
-              type="text"
-              aria-label={t("tabTitleLabel")}
-              placeholder={t("tabTitleLabel")}
-              value={tab.title}
-              onChange={(e) => updateTab(index, { title: e.target.value })}
-              className="w-28 rounded border border-zinc-300 px-2 py-1 text-sm"
-            />
-            {tab.native ? (
-              <span className="flex-1 text-sm text-zinc-500">{t("tabNativeContacts")}</span>
-            ) : (
-              <input
-                type="text"
-                aria-label={t("tabPathLabel")}
-                placeholder={t("tabPathLabel")}
-                value={tab.path ?? ""}
-                onChange={(e) => updateTab(index, { path: e.target.value })}
-                className="min-w-0 flex-1 rounded-field border border-line px-2 py-2 text-sm"
-              />
-            )}
-            <select
-              aria-label={t("tabIconLabel")}
-              value={tab.icon}
-              onChange={(e) => updateTab(index, { icon: e.target.value })}
-              className="rounded border border-zinc-300 px-2 py-1 text-sm"
-            >
-              {SUPPORTED_ICONS.map((icon) => (
-                <option key={icon} value={icon}>
-                  {t(`icons.${icon}` as `icons.${SupportedIcon}`)}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={() => moveTab(index, index - 1)} disabled={index === 0} className="text-zinc-400 disabled:opacity-30">
-              ↑<span className="sr-only">{t("moveTabUp")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => moveTab(index, index + 1)}
-              disabled={index === tabs.length - 1}
-              className="text-zinc-400 disabled:opacity-30"
-            >
-              ↓<span className="sr-only">{t("moveTabDown")}</span>
-            </button>
-            <button type="button" onClick={() => removeTab(index)} disabled={tabs.length <= 1} className="text-red-500 disabled:opacity-30">
-              ✕<span className="sr-only">{t("removeTab")}</span>
-            </button>
+            <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="min-w-0"><Field label={t("tabTitleLabel")} error={errors["tabs." + index + ".title"]}><Input className="w-full min-w-0" value={tab.title} onChange={(e) => updateTab(index, { title: e.target.value })} /></Field></div>
+              <div className="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1">
+                {tab.native ? <p className="text-sm text-slate">{t("tabNativeContacts")}</p> : <Field label={t("tabPathLabel")} error={errors["tabs." + index + ".path"] ?? errors["tabs." + index]}><Input className="w-full min-w-0" value={tab.path ?? ""} onChange={(e) => updateTab(index, { path: e.target.value })} /></Field>}
+              </div>
+              <div className="min-w-0"><Field label={t("tabIconLabel")} error={errors["tabs." + index + ".icon"]}><Select className="w-full min-w-0" value={tab.icon} onChange={(e) => updateTab(index, { icon: e.target.value })}>{SUPPORTED_ICONS.map((icon) => <option key={icon} value={icon}>{t(`icons.${icon}` as `icons.${SupportedIcon}`)}</option>)}</Select></Field></div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-1">
+              <Button size="sm" variant="ghost" className="px-2" onClick={() => moveTab(index, index - 1)} disabled={index === 0}>{t("moveTabUp")}</Button>
+              <Button size="sm" variant="ghost" className="px-2" onClick={() => moveTab(index, index + 1)} disabled={index === tabs.length - 1}>{t("moveTabDown")}</Button>
+              <Button size="sm" variant="ghost" className="px-2" onClick={() => removeTab(index)} disabled={tabs.length <= 1}>{t("removeTab")}</Button>
+            </div>
           </li>
         ))}
       </ul>

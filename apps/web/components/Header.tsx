@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
+import { AppHeader } from "@/components/ui/AppHeader";
+import { Logo } from "@/components/ui/Logo";
 import { authClient } from "@/lib/authClient";
 import { fetchMe, type MeResponse } from "@/lib/apiClient";
 
@@ -39,51 +41,11 @@ export default function Header() {
     router.refresh();
   }
 
-  return (
-    <header className="flex items-center justify-between gap-4 border-b border-zinc-200 bg-white px-6 py-3">
-      <Link
-        href="/"
-        className="font-[family-name:var(--font-unbounded)] text-lg font-extrabold tracking-tight text-[#17112E]"
-      >
-        mobilio
-      </Link>
-
-      {me === "loading" ? null : me === null ? (
-        <Link
-          href="/login"
-          className="rounded-full bg-[#17112E] px-5 py-2 text-sm font-semibold text-white hover:opacity-85"
-        >
-          {t("signIn")}
-        </Link>
-      ) : (
-        <div className="flex items-center gap-3">
-          <Link href="/projects" className="text-sm font-medium text-[#17112E] hover:underline">
-            {t("projects")}
-          </Link>
-          {me.organizations.length > 0 ? (
-            <select
-              value={currentOrgId}
-              onChange={(event) => handleOrgChange(event.target.value)}
-              aria-label="organization"
-              className="rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-sm text-[#17112E] outline-none focus:border-[#4B2BE0]"
-            >
-              {me.organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          <span className="text-sm text-zinc-600">{me.user.email}</span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-semibold text-[#17112E] hover:bg-zinc-50"
-          >
-            {t("signOut")}
-          </button>
-        </div>
-      )}
-    </header>
-  );
+  if (me !== "loading" && me !== null) {
+    return <AppHeader organizations={me.organizations} currentOrgId={currentOrgId} onOrgChange={handleOrgChange} nav={[{ href: "/projects", label: t("projects") }]} email={me.user.email} signOutLabel={t("signOut")} onSignOut={handleLogout} />;
+  }
+  return <header className="border-b border-line bg-white"><div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+    <Link href="/"><Logo /></Link>
+    {me === null ? <Link href="/login" className="rounded-pill bg-ink px-5 py-3 text-sm font-semibold text-white">{t("signIn")}</Link> : null}
+  </div></header>;
 }

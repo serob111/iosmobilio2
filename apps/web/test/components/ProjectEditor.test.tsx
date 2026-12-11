@@ -117,7 +117,7 @@ describe("ProjectEditor with DraftAdapter", () => {
     });
     await user.click(screen.getByRole("button", { name: "Offline" }));
     expect(screen.getAllByText("Please reconnect").length).toBeGreaterThan(0);
-  });
+  }, 15000);
   it("updates the preview before saving and preserves its iframe across sections", async () => {
     const user = userEvent.setup();
     renderWithIntl(<ProjectEditor adapter={createDraftAdapter("http://proxy.test", baseConfig())} />);

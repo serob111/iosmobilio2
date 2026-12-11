@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ProjectConfig } from "@mobilio/config";
+import { AppleAppSiteAssociation } from "./AppleAppSiteAssociation";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -61,6 +62,10 @@ export function AppearanceEditor({ config, onChange, iconUrl, uploading, onUploa
         <Button size="sm" variant="ghost" onClick={() => onChange({ ...config, allowedDomains: config.allowedDomains.filter((_, i) => i !== index) })}>{t("removeDomain")}</Button>
       </div>)}
       <Button size="sm" variant="secondary" onClick={() => onChange({ ...config, allowedDomains: [...config.allowedDomains, ""] })}>{t("addDomain")}</Button>
+      <ToggleRow label={t("featureShare")} checked={config.features.share} onChange={(e) => onChange({ ...config, features: { ...config.features, share: e.target.checked } })} />
+      <ToggleRow label={t("featurePullToRefresh")} checked={config.features.pullToRefresh} onChange={(e) => onChange({ ...config, features: { ...config.features, pullToRefresh: e.target.checked } })} />
+      <ToggleRow label={t("featureDeepLinks")} checked={config.features.deepLinks} onChange={(e) => onChange({ ...config, features: { ...config.features, deepLinks: e.target.checked } })} />
+      {config.features.deepLinks ? <AppleAppSiteAssociation bundleId={config.bundleId} allowedDomains={config.allowedDomains} /> : null}
     </Panel>
   </div>;
 }
