@@ -40,9 +40,10 @@ function resolveUrlTarget(config: ProjectConfig, tab: Tab): string | null {
  */
 function buildSocialSignInDeps(onCallbackUrl: (url: string) => void): SocialSignInDeps {
   return {
-    authenticateWithHttpsCallback: async (authUrl, callbackUrl) => {
+    authenticateWithHttpsCallback: async (authUrl, callbackUrl, preferEphemeralSession) => {
       const result = await WebBrowser.openAuthSessionAsync(authUrl, callbackUrl, {
         preferUniversalLinks: true,
+        preferEphemeralSession,
       });
       return result.type === 'success' ? result.url : null;
     },

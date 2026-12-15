@@ -54,9 +54,16 @@ function isAllowedDomain(hostname: string, allowedDomains: readonly string[]): b
  * `ASWebAuthenticationSession.Callback.https(host:path:)` needs an exact host+path to
  * watch for — resolved from the provider URL's own redirect/callback query param, not
  * guessed, and only accepted when it points at a domain this project actually owns
- * (`config.allowedDomains`), never at the provider's own domain or a third party.
+ * (`config.allowedDomains`) AND a path the project owner actually expects
+ * (`config.features.socialSignIn.callbackPaths`, see packages/config/src/features.ts) —
+ * never at the provider's own domain, a third party, or an arbitrary path on the
+ * client's own domain.
  */
-export function extractCallbackTarget(targetUrl: string, allowedDomains: readonly string[]): CallbackTarget | null {
+export function extractCallbackTarget(
+  targetUrl: string,
+  allowedDomains: readonly string[],
+  callbackPaths: readonly string[],
+): CallbackTarget | null {
   let parsed: URL;
   try {
     parsed = new URL(targetUrl);
@@ -75,7 +82,9 @@ export function extractCallbackTarget(targetUrl: string, allowedDomains: readonl
     }
     if (callback.protocol !== 'https:') continue;
     if (!isAllowedDomain(callback.hostname, allowedDomains)) continue;
-    return { host: callback.hostname, path: callback.pathname || '/', url: callback.toString() };
+    const path = callback.pathname || '/';
+    if (!callbackPaths.includes(path)) continue;
+    return { host: callback.hostname, path, url: callback.toString() };
   }
   return null;
 }
@@ -108,7 +117,11 @@ export type SocialSignInDeps = {
    * module; expo-web-browser is already a shell dependency (WebViewScreen's own
    * external-link handling).
    */
-  authenticateWithHttpsCallback: (authUrl: string, callbackUrl: string) => Promise<string | null>;
+  authenticateWithHttpsCallback: (
+    authUrl: string,
+    callbackUrl: string,
+    preferEphemeralSession: boolean,
+  ) => Promise<string | null>;
   openInSafari: (url: string) => Promise<void>;
   loadUrlInWebView: (url: string) => void;
   showUnsupportedMessage: () => void;
@@ -134,7 +147,11 @@ export async function handleSocialSignInNavigation(
     return;
   }
 
-  const callbackTarget = extractCallbackTarget(targetUrl, config.allowedDomains);
+  const callbackTarget = extractCallbackTarget(
+    targetUrl,
+    config.allowedDomains,
+    config.features.socialSignIn.callbackPaths,
+  );
   if (!callbackTarget) {
     pushLog('warn', 'socialSignIn', 'Could not resolve an https callback target from the provider URL');
     await deps.openInSafari(targetUrl);
@@ -142,7 +159,11 @@ export async function handleSocialSignInNavigation(
   }
 
   try {
-    const resultUrl = await deps.authenticateWithHttpsCallback(targetUrl, callbackTarget.url);
+    const resultUrl = await deps.authenticateWithHttpsCallback(
+      targetUrl,
+      callbackTarget.url,
+      config.features.socialSignIn.preferEphemeralSession,
+    );
     if (resultUrl) {
       deps.loadUrlInWebView(resultUrl);
     }

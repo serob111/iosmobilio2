@@ -68,10 +68,37 @@ export type FaceIdSignInFeature = z.infer<typeof FaceIdSignInFeatureSchema>;
 export const SocialSignInProviderSchema = z.enum(['google', 'apple', 'facebook']);
 export type SocialSignInProvider = z.infer<typeof SocialSignInProviderSchema>;
 
+/**
+ * Every client site has its own OAuth return address — these are the popular ones,
+ * so a project starts with something that works for most sites without the owner
+ * having to know ASWebAuthenticationSession internals. `extractCallbackTarget`
+ * (apps/shell/src/auth/socialSignIn.ts) only accepts an https-callback whose path is
+ * in this list, in addition to the existing allowedDomains host check — narrows the
+ * callback to a path the project owner actually expects, not just any path on their
+ * domain.
+ */
+export const DEFAULT_SOCIAL_SIGN_IN_CALLBACK_PATHS = [
+  '/auth/callback',
+  '/auth/google/callback',
+  '/accounts/google/login/callback/',
+  '/oauth/callback',
+  '/callback',
+] as const;
+
 export const SocialSignInFeatureSchema = z
   .object({
     enabled: z.boolean().default(false),
     providers: z.array(SocialSignInProviderSchema).max(3).default([]),
+    callbackPaths: z
+      .array(z.string().min(1).startsWith('/', 'callbackPaths: путь должен начинаться с /'))
+      .min(1, 'callbackPaths: должен быть указан хотя бы один путь')
+      .default([...DEFAULT_SOCIAL_SIGN_IN_CALLBACK_PATHS]),
+    // ASWebAuthenticationSession.prefersEphemeralWebBrowserSession — on by default so a
+    // provider sign-in inside the native session doesn't read/write Safari's shared
+    // cookies/Keychain-backed autofill across unrelated client apps; a project can opt
+    // out if it wants the session to share state with Safari (e.g. to reuse an
+    // already-signed-in Google account on the device).
+    preferEphemeralSession: z.boolean().default(true),
   })
   .default({});
 export type SocialSignInFeature = z.infer<typeof SocialSignInFeatureSchema>;

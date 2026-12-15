@@ -11,7 +11,12 @@ import {
 
 vi.mock('../../src/lib/debugLog', () => ({ pushLog: vi.fn() }));
 
-function configWith(providers: SocialSignInProvider[], enabled = true, allowedDomains: string[] = ['client.test']): ProjectConfig {
+function configWith(
+  providers: SocialSignInProvider[],
+  enabled = true,
+  allowedDomains: string[] = ['client.test'],
+  callbackPaths: string[] = DEFAULT_FEATURES.socialSignIn.callbackPaths,
+): ProjectConfig {
   return {
     id: 'p1',
     name: 'Test',
@@ -20,7 +25,10 @@ function configWith(providers: SocialSignInProvider[], enabled = true, allowedDo
     source: { type: 'url', url: 'https://client.test' },
     theme: { primary: '#2563EB', background: '#FFFFFF', statusBar: 'dark' },
     tabs: [{ title: 'Home', icon: 'home', path: '/' }],
-    features: { ...DEFAULT_FEATURES, socialSignIn: { enabled, providers } },
+    features: {
+      ...DEFAULT_FEATURES,
+      socialSignIn: { ...DEFAULT_FEATURES.socialSignIn, enabled, providers, callbackPaths },
+    },
     allowedDomains,
     trial: true,
   };
@@ -65,10 +73,12 @@ describe('shouldInterceptForSocialSignIn', () => {
   });
 });
 
+const DEFAULT_CALLBACK_PATHS = [...DEFAULT_FEATURES.socialSignIn.callbackPaths];
+
 describe('extractCallbackTarget', () => {
-  it('resolves redirect_uri when it points at an allowed domain', () => {
+  it('resolves redirect_uri when it points at an allowed domain and an allowed path', () => {
     const url = 'https://accounts.google.com/o/oauth2/auth?redirect_uri=' + encodeURIComponent('https://client.test/auth/callback');
-    expect(extractCallbackTarget(url, ['client.test'])).toEqual({
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)).toEqual({
       host: 'client.test',
       path: '/auth/callback',
       url: 'https://client.test/auth/callback',
@@ -76,27 +86,37 @@ describe('extractCallbackTarget', () => {
   });
 
   it('accepts a subdomain of an allowed domain', () => {
-    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://app.client.test/cb');
-    expect(extractCallbackTarget(url, ['client.test'])?.host).toBe('app.client.test');
+    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://app.client.test/callback');
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)?.host).toBe('app.client.test');
   });
 
   it('rejects a callback pointing at a domain the project does not own', () => {
-    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://evil.test/cb');
-    expect(extractCallbackTarget(url, ['client.test'])).toBeNull();
+    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://evil.test/callback');
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)).toBeNull();
   });
 
   it('rejects a non-https callback', () => {
-    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('http://client.test/cb');
-    expect(extractCallbackTarget(url, ['client.test'])).toBeNull();
+    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('http://client.test/callback');
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)).toBeNull();
   });
 
   it('falls back to redirect_url, then continue, when redirect_uri is absent', () => {
-    const url = 'https://appleid.apple.com/auth?continue=' + encodeURIComponent('https://client.test/finish');
-    expect(extractCallbackTarget(url, ['client.test'])?.path).toBe('/finish');
+    const url = 'https://appleid.apple.com/auth?continue=' + encodeURIComponent('https://client.test/callback');
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)?.path).toBe('/callback');
   });
 
   it('returns null when no recognized redirect param is present', () => {
-    expect(extractCallbackTarget('https://accounts.google.com/auth?foo=bar', ['client.test'])).toBeNull();
+    expect(extractCallbackTarget('https://accounts.google.com/auth?foo=bar', ['client.test'], DEFAULT_CALLBACK_PATHS)).toBeNull();
+  });
+
+  it('rejects a callback whose path is not in the project\'s callbackPaths, even on an allowed domain', () => {
+    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://client.test/not-configured');
+    expect(extractCallbackTarget(url, ['client.test'], DEFAULT_CALLBACK_PATHS)).toBeNull();
+  });
+
+  it('accepts a project-specific callback path not in the default list', () => {
+    const url = 'https://accounts.google.com/auth?redirect_uri=' + encodeURIComponent('https://client.test/custom/return');
+    expect(extractCallbackTarget(url, ['client.test'], ['/custom/return'])?.path).toBe('/custom/return');
   });
 });
 
@@ -153,9 +173,17 @@ describe('handleSocialSignInNavigation', () => {
   it('runs the native auth session and loads the returned callback url into the WebView', async () => {
     const deps = makeDeps({ authenticateWithHttpsCallback: vi.fn().mockResolvedValue('https://client.test/auth/callback?code=abc') });
     await handleSocialSignInNavigation(targetUrl, config, deps);
-    expect(deps.authenticateWithHttpsCallback).toHaveBeenCalledWith(targetUrl, 'https://client.test/auth/callback');
+    expect(deps.authenticateWithHttpsCallback).toHaveBeenCalledWith(targetUrl, 'https://client.test/auth/callback', true);
     expect(deps.loadUrlInWebView).toHaveBeenCalledWith('https://client.test/auth/callback?code=abc');
     expect(deps.openInSafari).not.toHaveBeenCalled();
+  });
+
+  it('passes the project\'s preferEphemeralSession setting through to the native session', async () => {
+    const noEphemeral = configWith(['google']);
+    noEphemeral.features.socialSignIn.preferEphemeralSession = false;
+    const deps = makeDeps({ authenticateWithHttpsCallback: vi.fn().mockResolvedValue(null) });
+    await handleSocialSignInNavigation(targetUrl, noEphemeral, deps);
+    expect(deps.authenticateWithHttpsCallback).toHaveBeenCalledWith(targetUrl, 'https://client.test/auth/callback', false);
   });
 
   it('does nothing further when the user cancels the native session (null result)', async () => {
