@@ -282,6 +282,11 @@ Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
 Scanner, camera/location in-WebView, rating prompt, Quick Actions, anonymous
 analytics (install/open/page_view, public ingest endpoint), shell Sentry.
 
+Started: `apps/shell/package.json` already has the native dependencies this phase
+needs — `expo-camera`, `expo-location`, `expo-store-review`, `expo-quick-actions`,
+`@sentry/react-native` — added and `npm install`ed locally, but **not yet committed**.
+No feature code uses them yet; this is just dependency setup to pick up from.
+
 ### Фаза 4 — site analyzer + review readiness — not started
 
 Short app name + brand-color extraction from a client's site, an App Store
