@@ -277,15 +277,20 @@ Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
   from-scratch native module would have been, but still only exercised for real once
   Фаза 5 builds `shell-v0.2.0` and it's tried against an actual signed app.
 
-### Фаза 3 — remaining features — next
+### Фаза 3 — remaining features (reduced scope) — next
 
-Scanner, camera/location in-WebView, rating prompt, Quick Actions, anonymous
-analytics (install/open/page_view, public ingest endpoint), shell Sentry.
+**Scope reduced by owner decision, 2026-12-15** —
+[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]: this phase now ships
+scanner, camera/photo uploads + location in-WebView, and shell Sentry only.
+`ratingPrompt`, `quickActions`, and `analytics` move to the post-launch section of the
+plan below; their `config.features` schema stays as Фаза 1 shipped it, just unused by
+`apps/shell` for now. `expo-store-review`/`expo-quick-actions` removed from
+`apps/shell/package.json` accordingly.
 
-Started: `apps/shell/package.json` already has the native dependencies this phase
-needs — `expo-camera`, `expo-location`, `expo-store-review`, `expo-quick-actions`,
-`@sentry/react-native` — added and `npm install`ed locally, but **not yet committed**.
-No feature code uses them yet; this is just dependency setup to pick up from.
+Started: `apps/shell/package.json` has the native dependencies this reduced phase
+needs — `expo-camera`, `expo-location`, `@sentry/react-native` — added and
+`npm install`ed locally. No feature code uses them yet; this is just dependency setup
+to pick up from.
 
 ### Фаза 4 — site analyzer + review readiness — not started
 
@@ -325,8 +330,27 @@ stage, see above).
    client's own Apple Developer account — **Feb–March**
 8. beta — not yet dated
 
+## After launch
+
+Deferred out of stage-4 Фаза 3 by owner decision —
+[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]. `config.features`
+schema for all three already exists (Фаза 1); none of this is implemented in
+`apps/shell` yet.
+
+- **ratingPrompt**: `expo-store-review` after N launches/M days, Apple's own rate
+  limits, not shown in Ad Hoc builds.
+- **quickActions**: dynamic home-screen icon shortcuts (`expo-quick-actions` or a
+  custom Expo Modules API module), tapping one opens a URL in the app.
+- **analytics**: anonymous install id (no IDFA/tracking), install/open/page_view
+  events, a public per-project-key ingest endpoint in `apps/api` (no cookie, excluded
+  from CSRF, rate-limited by key+IP), daily aggregates for the dashboard, and the App
+  Privacy disclosure that comes with it.
+
 ## Open questions / blocked on the owner
 
+- Sentry project for the shell (DSN + org/project/auth token for source map upload) —
+  not yet provisioned; `initSentry` (apps/shell/src/lib/sentry.ts) and
+  `build-shell-base.yml`'s source-map-upload wiring are both no-ops until it is.
 - Apple Developer account for Mobilio (Ad Hoc distribution) — not yet provisioned.
 - Distribution certificate `.p12` + its password.
 - App Store Connect API key (issuer ID, key ID, `.p8`).

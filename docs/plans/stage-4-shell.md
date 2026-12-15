@@ -12,6 +12,14 @@ so later phases can be started from the original spec rather than a summary.
 2. faceIdSignIn через webcredentials: WKWebView использует автозаполнение паролей из Связки ключей с Face ID, если в entitlements есть webcredentials:<домен>, а на сайте — apple-app-site-association с секцией webcredentials для <TEAM_ID>.<bundleId>. В API: эндпоинт, генерирующий AASA для проекта (applinks + webcredentials; для Ad Hoc — наш team id, позже для App Store — team id клиента), и проверка, что файл на сайте клиента на месте и корректен (через safeFetch, с кэшем; результат — статус функции для редактора).
 3. socialSignIn: навигации на accounts.google.com, appleid.apple.com, facebook.com/dialog/oauth (список в конфиге, расширяемый) открывать в ASWebAuthenticationSession с https-callback на домен клиента; полученный callback URL загружать в WebView, чтобы сайт завершил вход в своей сессии. Если для https-callback нужен свой нативный модуль — сделай на Expo Modules API. На iOS ниже нужной версии — понятное сообщение и открытие в Safari. Тест на перехват навигации и возврат callback.
 
+> **Реальный объём Фазы 3 сокращён** (решение владельца, 2026-12-15, см.
+> [[2026-12-15-defer-rating-quickactions-analytics-post-launch]]): в оболочке в этой фазе
+> реализуются только пункты 1-2 и 6 (scanner, cameraUploads/location, Sentry). Пункты 3-5
+> (ratingPrompt, quickActions, analytics) переносятся на после запуска — схема
+> `config.features` для них остаётся, в оболочке не реализуются. Спецификация ниже
+> оставлена как есть (дословно, как и весь этот файл) для будущей фазы, когда до них
+> дойдёт очередь.
+
 ФАЗА 3. Остальные функции
 1. scanner: expo-camera (штрихкоды): вкладка или плавающая кнопка; URL из разрешённых доменов — в приложении, внешний — в Safari, не-URL — через codeUrlTemplate (например /search?q={code}), если он задан.
 2. cameraUploads и location: <input type=file> с камерой и галереей и navigator.geolocation работают в WebView при включённой функции и не просят разрешений при выключенной.
