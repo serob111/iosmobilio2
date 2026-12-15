@@ -29,9 +29,11 @@ type Props = {
   primaryColor: string;
   onChange: (index: number) => void;
   onSettingsPress: () => void;
+  /** Only rendered when scanner.placement is 'tab' (MainScreen decides) — opens the scanner modal, doesn't change activeIndex. */
+  onScannerPress?: () => void;
 };
 
-export function TabBar({ tabs, activeIndex, primaryColor, onChange, onSettingsPress }: Props) {
+export function TabBar({ tabs, activeIndex, primaryColor, onChange, onSettingsPress, onScannerPress }: Props) {
   return (
     <View style={styles.container}>
       {tabs.map((tab, index) => {
@@ -52,6 +54,17 @@ export function TabBar({ tabs, activeIndex, primaryColor, onChange, onSettingsPr
           </Pressable>
         );
       })}
+      {onScannerPress ? (
+        <Pressable
+          style={styles.item}
+          onPress={onScannerPress}
+          accessibilityRole="button"
+          accessibilityLabel="Сканер"
+        >
+          <Ionicons name="scan-outline" size={24} color="#9CA3AF" />
+          <Text style={[styles.label, { color: '#9CA3AF' }]}>Сканер</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         style={styles.item}
         onPress={onSettingsPress}

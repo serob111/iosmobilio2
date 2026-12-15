@@ -13,6 +13,18 @@ import { withMobilioPrivacyManifest } from './plugins/withMobilioPrivacyManifest
  * CONFIG_PATH/ICON_PATH env vars (that CI-time-bake approach predates the repack
  * pipeline and no longer exists).
  */
+// Sentry source-map upload (sentry-cli, wired by '@sentry/react-native/expo' into an
+// Xcode build phase) only needs org/project to know where to upload; authToken is baked
+// into a build-local sentry.properties file rather than relied on as an env var at
+// Xcode-build-phase time, which isn't guaranteed to inherit the invoking shell's env.
+// All three come from build-shell-base.yml's own env (GitHub secrets, masked in logs) —
+// absent in any other run (local dev, apps/shell's own tests), where Sentry's plugin
+// is simply left out, same lazy-not-boot-validated posture as AasaService's
+// APPLE_TEAM_ID.
+const sentryOrg = process.env.SENTRY_ORG;
+const sentryProject = process.env.SENTRY_PROJECT;
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
+
 export default ({ config }: ConfigContext) => {
   // Cast (not annotate) the return: newArchEnabled and some other valid app-config
   // fields lag behind in the published ExpoConfig type, and annotating the function's
@@ -61,6 +73,9 @@ export default ({ config }: ConfigContext) => {
       withMobilioBundleResources,
       withMobilioIcons,
       withMobilioPrivacyManifest,
+      ...(sentryOrg && sentryProject
+        ? [['@sentry/react-native/expo', { organization: sentryOrg, project: sentryProject, authToken: sentryAuthToken }]]
+        : []),
       [
         'expo-splash-screen',
         {

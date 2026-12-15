@@ -50,6 +50,14 @@ jobs:
 
       - name: Prebuild iOS project
         working-directory: apps/shell
+        env:
+          # Absent until Sentry is actually provisioned (see docs/STATUS.md's open
+          # questions) — app.config.ts leaves the Sentry Expo plugin out entirely when
+          # these aren't set, same tolerant posture as every other not-yet-provisioned
+          # credential in this workflow.
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: npx expo prebuild --platform ios --clean
 
       - name: Cache CocoaPods
@@ -81,6 +89,13 @@ jobs:
 
       - name: Archive (unsigned)
         working-directory: apps/shell/ios
+        env:
+          # EXPO_PUBLIC_* vars are inlined into the JS bundle by Metro, which runs as
+          # part of this step's own "Bundle React Native code and images" Xcode build
+          # phase — not at prebuild time. DSNs are meant to ship inside the client, not
+          # a secret (every Sentry SDK config bakes it into the shipped binary), hence
+          # vars rather than secrets, same as API_PUBLIC_URL below.
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
         run: |
           set -o pipefail
           xcodebuild archive \

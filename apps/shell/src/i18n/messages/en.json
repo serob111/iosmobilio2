@@ -11,5 +11,9 @@
     "unsupportedTitle": "Can't sign in here",
     "unsupportedMessage": "Your iOS version doesn't support in-app sign-in. Continue in Safari instead.",
     "openSafari": "Open in Safari"
+  },
+  "scanner": {
+    "close": "Close",
+    "grantAccess": "Allow camera access"
   }
 }
