@@ -7,7 +7,7 @@ export type EntitlementsInput = {
   bundleId: string;
   /** Already resolved by the caller from ProjectConfig.allowedDomains + features.deepLinks — bare domains, no "applinks:" prefix. */
   applinksDomains: string[];
-  /** Same, gated on features.faceIdSignIn.enabled instead — bare domains, no "webcredentials:" prefix. See permissions.ts's resolveAssociatedDomains. */
+  /** Same, gated on features.faceIdSignIn.enabled OR features.socialSignIn.enabled — bare domains, no "webcredentials:" prefix. See permissions.ts's resolveAssociatedDomains. */
   webcredentialsDomains: string[];
 };
 

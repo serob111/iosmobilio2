@@ -3,5 +3,13 @@
     "skip": "Пропустить",
     "next": "Далее",
     "start": "Начать"
+  },
+  "lock": {
+    "unlock": "Разблокировать"
+  },
+  "socialSignIn": {
+    "unsupportedTitle": "Вход здесь недоступен",
+    "unsupportedMessage": "Ваша версия iOS не поддерживает вход внутри приложения. Продолжите в Safari.",
+    "openSafari": "Открыть в Safari"
   }
 }

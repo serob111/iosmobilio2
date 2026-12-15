@@ -23,6 +23,9 @@ export default defineConfig({
         'src/components/brandSplashData.ts',
         'src/notifications/registerPush.ts',
         'src/notifications/useRegisterPushOnMount.ts',
+        'src/lock/faceIdLock.ts',
+        'src/lock/useAppLock.ts',
+        'src/auth/socialSignIn.ts',
       ],
       thresholds: {
         lines: 80,
