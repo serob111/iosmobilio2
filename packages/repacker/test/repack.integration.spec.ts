@@ -39,7 +39,7 @@ const VALID_CONFIG = {
 
 /**
  * The only test in this package that runs the FULL repack() pipeline — checksum,
- * validateConfig, extract, identity, icons, config, entitlements, provisioningProfile,
+ * validateConfig, extract, identity, permissions, icons, config, entitlements, provisioningProfile,
  * sign, verify, archive — with nothing mocked, including a real `rcodesign sign` +
  * `rcodesign verify` subprocess invocation. test/repack.spec.ts mocks signBundle/
  * verifyBundle deliberately (so the rest of the suite runs without needing rcodesign
@@ -120,6 +120,7 @@ describe.skipIf(!hasRcodesign)('repack() end-to-end (real rcodesign)', () => {
         'validateConfig',
         'extract',
         'identity',
+        'permissions',
         'icons',
         'config',
         'entitlements',
