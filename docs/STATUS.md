@@ -158,11 +158,14 @@ below); tracked against the Ad Hoc item in the plan below, not this stage.
 ## Current stage: Оболочка — native features in the base shell (`stage-4`)
 
 Branched from `v0.3.0` (`032ed86`). Goal: every native capability the pricing/feature
-catalog (`packages/config/src/plans.ts`'s `NATIVE_FEATURES`) already advertises —
-Face ID lock + sign-in, social sign-in, scanner, camera/photo uploads, location, rating
-prompt, Quick Actions, analytics — actually implemented in `apps/shell`, each toggled
-per-project via `config.features`, with repack adding only the Info.plist permission
-strings/entitlements a given project's enabled features actually need. Working
+catalog (`packages/config/src/plans.ts`'s `NATIVE_FEATURES`) advertises as `available` —
+Face ID lock + sign-in, social sign-in, scanner, camera/photo uploads, location, push —
+actually implemented in `apps/shell`, each toggled per-project via `config.features`,
+with repack adding only the Info.plist permission strings/entitlements a given
+project's enabled features actually need. Rating prompt, Quick Actions, and analytics
+are marked `soon` in that same catalog and deferred to after launch — see
+[[2026-12-15-defer-rating-quickactions-analytics-post-launch]] — their
+`config.features` schema exists but is unused by `apps/shell` for now. Working
 phase-by-phase; each phase ends with a phase report + a `docs/STATUS.md` update before
 `/clear`. Scope boundary: `apps/web` layout/editor work is Codex's (`design-web`
 successor) — this stage only adds the API/contract a new editor screen would need, not
@@ -276,21 +279,88 @@ Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
   shipped, already-tested code, not something this phase wrote — lower risk than a
   from-scratch native module would have been, but still only exercised for real once
   Фаза 5 builds `shell-v0.2.0` and it's tried against an actual signed app.
+- **Two post-Фаза-2 follow-ups, done ahead of Фаза 3** (`df792cc`, `064bcf7`):
+  `config.features.socialSignIn` gained `callbackPaths` (defaulted to the popular
+  providers' usual return paths — every client site has its own OAuth return address,
+  so `extractCallbackTarget` no longer accepts *any* path on an allowed domain, only
+  one in this list) and `preferEphemeralSession` (default `true`, threaded through to
+  `openAuthSessionAsync` so the native session doesn't share Safari's cookies/Keychain
+  autofill across unrelated client apps by default). Separately, `buildAasaDocument`/
+  `checkClientAasa` (`apps/api/src/projects/aasa.ts`) now require the AASA
+  `webcredentials` section for `socialSignIn` the same way they already did for
+  `faceIdSignIn` — both rely on the same Shared Web Credentials relationship, so a
+  project with only `socialSignIn` enabled was previously reporting AASA as satisfied
+  with nothing to check, even though the https callback needs it. Started
+  `docs/device-checklist.md` with the three `socialSignIn` device-behaviors to verify
+  once Фаза 5 has a real build (session closes itself after the callback, sign-in
+  persists in the WebView across a restart, pre-17.4 Safari fallback).
 
-### Фаза 3 — remaining features (reduced scope) — next
+### Фаза 3 — remaining features (reduced scope) — done (`2ca61bc`..`6c9ba60`, PR #7 `14dc9c3`)
 
 **Scope reduced by owner decision, 2026-12-15** —
-[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]: this phase now ships
+[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]: this phase ships
 scanner, camera/photo uploads + location in-WebView, and shell Sentry only.
-`ratingPrompt`, `quickActions`, and `analytics` move to the post-launch section of the
-plan below; their `config.features` schema stays as Фаза 1 shipped it, just unused by
-`apps/shell` for now. `expo-store-review`/`expo-quick-actions` removed from
-`apps/shell/package.json` accordingly.
+`ratingPrompt`, `quickActions`, and `analytics` moved to the "After launch" section
+below; their `config.features` schema stays exactly as Фаза 1 shipped it, just unused
+by `apps/shell` for now. `expo-store-review`/`expo-quick-actions` removed from
+`apps/shell/package.json` (`2ca61bc`) — package-lock.json also picked up
+`expo-camera`/`expo-location`/`@sentry/react-native`, which were in package.json but
+not yet locked in either.
 
-Started: `apps/shell/package.json` has the native dependencies this reduced phase
-needs — `expo-camera`, `expo-location`, `@sentry/react-native` — added and
-`npm install`ed locally. No feature code uses them yet; this is just dependency setup
-to pick up from.
+- **scanner** (`apps/shell/src/scanner/`): `resolveScannedCode` resolves a scanned code
+  to an in-app URL (own domain, same host policy `WebViewScreen` already uses for
+  external links), a Safari open (any other domain), or ignored (a non-URL code with no
+  `codeUrlTemplate` configured). `ScannerScreen` wraps `expo-camera`'s `CameraView`
+  barcode scanning; entry point is either a floating button or an extra `TabBar` icon
+  per `features.scanner.placement`, opened as a modal over whichever tab is active. An
+  in-app result loads via a new `WebViewScreen` `pendingUrl` prop — this generalizes
+  the WebView-override mechanism `socialSignIn`'s callback already used (renamed
+  `socialCallbackUri` → `overrideUri`) rather than adding a second, parallel one.
+- **cameraUploads/location** (`apps/shell/src/bridge/webApiGuards.ts`): WKWebView
+  already implements `<input type="file">` and `navigator.geolocation` natively once
+  the matching Info.plist usage-description key is present (`packages/repacker`'s
+  `permissions.ts`, Фаза 1) — a disabled feature means that key is absent, and the
+  native prompt firing anyway would crash the process (a missing usage-description
+  string is a hard crash on iOS, not a denied permission), not just fail gracefully.
+  `buildWebApiGuardJs` injects a guard only for whichever of the two features is off
+  (blocks file-input interaction; stubs `navigator.geolocation` to synthesize
+  `PERMISSION_DENIED`) — an enabled feature gets no guard, WKWebView's own
+  implementation runs as-is.
+- **Sentry** (`apps/shell/src/lib/sentry.ts`): `initSentry`, called from
+  `app/_layout.tsx` with `EXPO_PUBLIC_SENTRY_DSN` (`src/lib/env.ts`, baked in at
+  base-shell build time, no-op until configured). `scrubSentryEvent` strips user data,
+  cookies, and query strings/fragments from both the top-level request and every
+  breadcrumb before anything reaches Sentry — this is a shell repacked per client, not
+  one client's own app, so a client's site content/tokens must never leak into our
+  error stream. Source-map upload wired via `@sentry/react-native/expo` in
+  `app.config.ts` (only added when `SENTRY_ORG`/`SENTRY_PROJECT` are set) and
+  `build-shell-base.yml`'s env (`SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` at
+  prebuild time for `sentry-cli`, `EXPO_PUBLIC_SENTRY_DSN` at archive/bundle time) —
+  **unverified against a real Xcode build**, same posture as every other
+  not-yet-provisioned credential in this workflow.
+- Tests: `apps/shell` 117/117 (was 90 after Фаза 2), coverage on the
+  `vitest.config.ts`-listed pure-logic files 98.37%/94.07%/100%/98.37%
+  (stmts/branch/funcs/lines), every new file individually ≥92%. `packages/config`
+  33/33. `apps/shell`/`packages/config` typecheck and lint clean.
+- **PR #7** (`design-web` → `stage-4`, merged `14dc9c3`): fixed the Фаза-1-documented
+  `apps/web`/`packages/config` breakage from the `NATIVE_FEATURE_IDS` rename
+  (`NativeFeaturesSection.tsx`'s icon map, two test fixtures) — this was Codex's lane,
+  not touched directly by this phase, confirmed green after merging. Also marked
+  `ratingPrompt`/`quickActions`/`analytics` as `soon` (not `available`) in the
+  `NATIVE_FEATURES` pricing catalog (`7883935`) — the catalog-side counterpart to this
+  phase's shell-side deferral, landed independently but consistent with it.
+- Full-repo read after merging PR #7: `apps/shell` 117/117, `packages/config` 33/33,
+  `apps/web` tests pass (incl. the three previously-failing files), `apps/api` 610
+  passed/90 skipped (live-infra)/0 failed, typecheck clean across `apps/shell`,
+  `packages/config`, `apps/api`, `apps/web`. `packages/db`/`packages/storage`/
+  `apps/api`'s builds/preview/shell-releases coverage gates still read low locally —
+  entirely from live-Postgres/Redis/S3-gated integration tests skipping in this
+  sandbox, not from anything touched this phase. Playwright e2e not run (a conflicting
+  local `next dev` was already bound to port 3000, not a missing-infra condition).
+- **Not verified for real**: Sentry source-map upload (no Sentry project provisioned —
+  see Open questions) and the scanner/camera/location device behavior (no real iPhone
+  yet, same as every other native-feature phase so far) — both only unit/typecheck
+  verified, not run against an actual Xcode build or device.
 
 ### Фаза 4 — site analyzer + review readiness — not started
 
