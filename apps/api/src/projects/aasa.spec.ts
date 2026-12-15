@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FEATURES, type ProjectConfig } from '@mobilio/config';
 import { server } from '../../test/mocks/server.js';
@@ -30,7 +30,7 @@ function configWith(overrides: Partial<ProjectConfig['features']> = {}, allowedD
   };
 }
 
-function serveAasa(body: unknown) {
+function serveAasa(body: JsonBodyType) {
   server.use(
     http.get('https://client.test/.well-known/apple-app-site-association', () => HttpResponse.json(body)),
   );
