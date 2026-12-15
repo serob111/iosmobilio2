@@ -5,11 +5,13 @@ import { NATIVE_FEATURES, type NativeFeatureId } from "@mobilio/config";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 const ICON_PATHS: Record<NativeFeatureId, string[]> = {
-  faceId: ["M7 3H5a2 2 0 0 0-2 2v2", "M17 3h2a2 2 0 0 1 2 2v2", "M7 21H5a2 2 0 0 1-2-2v-2", "M17 21h2a2 2 0 0 0 2-2v-2", "M8 12s1.5-2 4-2 4 2 4 2-1.5 2-4 2-4-2-4-2Z"],
+  faceIdLock: ["M7 3H5a2 2 0 0 0-2 2v2", "M17 3h2a2 2 0 0 1 2 2v2", "M7 21H5a2 2 0 0 1-2-2v-2", "M17 21h2a2 2 0 0 0 2-2v-2", "M8 12s1.5-2 4-2 4 2 4 2-1.5 2-4 2-4-2-4-2Z"],
+  faceIdSignIn: ["M12 3a5 5 0 0 0-5 5v3", "M7 11h10v10H7Z", "M12 15v2"],
+  quickActions: ["m13 2-9 12h7l-1 8 10-12h-7Z"],
   socialSignIn: ["M10 17l5-5-5-5", "M15 12H3", "M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"],
-  pushNotifications: ["M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9", "M10 21h4"],
+  push: ["M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9", "M10 21h4"],
   scanner: ["M4 7V4h3", "M17 4h3v3", "M20 17v3h-3", "M7 20H4v-3", "M7 12h10"],
-  cameraPhotos: ["M4 7h3l2-3h6l2 3h3v12H4Z", "M12 11a3 3 0 1 0 0 .01"],
+  cameraUploads: ["M4 7h3l2-3h6l2 3h3v12H4Z", "M12 11a3 3 0 1 0 0 .01"],
   location: ["M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z", "M12 10a2 2 0 1 0 0 .01"],
   ratingPrompt: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2-4.5-4.4 6.2-.9Z"],
   analytics: ["M5 20V10", "M12 20V4", "M19 20v-7", "M3 20h18"],

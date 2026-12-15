@@ -6,7 +6,9 @@ export type EntitlementsInput = {
   teamId: string;
   bundleId: string;
   /** Already resolved by the caller from ProjectConfig.allowedDomains + features.deepLinks — bare domains, no "applinks:" prefix. */
-  associatedDomains: string[];
+  applinksDomains: string[];
+  /** Same, gated on features.faceIdSignIn.enabled instead — bare domains, no "webcredentials:" prefix. See permissions.ts's resolveAssociatedDomains. */
+  webcredentialsDomains: string[];
 };
 
 /**
@@ -16,7 +18,9 @@ export type EntitlementsInput = {
  * build, never a development one. Every build gets aps-environment regardless of
  * config.features.push: the base ships expo-notifications unconditionally too (only
  * the JS-side registration call is gated, see apps/shell's registerPush.ts), matching
- * app.config.ts's own always-present template entry.
+ * app.config.ts's own always-present template entry. Same reasoning for
+ * associated-domains: the capability itself is always present (empty array when
+ * neither service applies), only its *content* varies per client/feature.
  */
 export function buildEntitlements(input: EntitlementsInput): Record<string, unknown> {
   assertValidTeamId(input.teamId);
@@ -27,7 +31,10 @@ export function buildEntitlements(input: EntitlementsInput): Record<string, unkn
     'com.apple.developer.team-identifier': input.teamId,
     'aps-environment': 'production',
     'get-task-allow': false,
-    'com.apple.developer.associated-domains': input.associatedDomains.map((domain) => `applinks:${domain}`),
+    'com.apple.developer.associated-domains': [
+      ...input.applinksDomains.map((domain) => `applinks:${domain}`),
+      ...input.webcredentialsDomains.map((domain) => `webcredentials:${domain}`),
+    ],
   };
 }
 

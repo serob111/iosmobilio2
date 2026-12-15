@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { ProjectConfig } from '@mobilio/config';
+import { DEFAULT_FEATURES, type ProjectConfig } from '@mobilio/config';
 
 // react-test-renderer's act() warns without this — it's how React distinguishes test
 // renders (where effects should flush synchronously) from production ones.
@@ -23,7 +23,7 @@ function makeConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
     source: { type: 'url', url: 'https://example.com' },
     theme: { primary: '#2563EB', background: '#FFFFFF', statusBar: 'dark' },
     tabs: [{ title: 'Home', icon: 'home', path: '/' }],
-    features: { offline: true, share: true, deepLinks: false, pullToRefresh: true, push: true },
+    features: { ...DEFAULT_FEATURES, push: true },
     allowedDomains: [],
     trial: true,
     ...overrides,

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -123,6 +123,62 @@ describe('repack', () => {
     expect(entitlementsXml).not.toContain('applinks:');
   });
 
+  it('passes a webcredentials associated domain when faceIdSignIn is enabled', async () => {
+    const icon = await makeSquarePng(1024);
+    await repack(
+      baseInput({
+        iconPng1024: icon,
+        rawConfig: { ...VALID_CONFIG, features: { ...VALID_CONFIG.features, faceIdSignIn: { enabled: true } } },
+      }),
+    );
+
+    const [, entitlementsPath] = mockSignBundle.mock.calls[0] as [string, string];
+    const entitlementsXml = readFileSync(entitlementsPath, 'utf8');
+    expect(entitlementsXml).toContain('webcredentials:cafe-mobilio.example');
+  });
+
+  it('writes NSFaceIDUsageDescription + localized InfoPlist.strings only when a Face ID feature is enabled', async () => {
+    const icon = await makeSquarePng(1024);
+    await repack(
+      baseInput({
+        iconPng1024: icon,
+        rawConfig: { ...VALID_CONFIG, features: { ...VALID_CONFIG.features, faceIdLock: { enabled: true, usageText: { en: 'Unlock with Face ID', ru: 'ru text' } } } },
+      }),
+    );
+
+    const extractDir = join(root, 'verify-extract-permissions');
+    const { extractZip } = await import('../src/extract');
+    await extractZip(outputIpaPath, extractDir);
+    const appDir = join(extractDir, 'Payload', 'Base.app');
+
+    const { readInfoPlist } = await import('../src/info-plist');
+    const plist = await readInfoPlist(join(appDir, 'Info.plist'));
+    expect(plist.NSFaceIDUsageDescription).toBe('Unlock with Face ID');
+    expect(plist.NSCameraUsageDescription).toBeUndefined();
+
+    expect(readFileSync(join(appDir, 'en.lproj', 'InfoPlist.strings'), 'utf8')).toContain('Unlock with Face ID');
+    expect(readFileSync(join(appDir, 'ru.lproj', 'InfoPlist.strings'), 'utf8')).toContain('ru text');
+  });
+
+  it('writes no permission strings or InfoPlist.strings files when no permission-bearing feature is enabled', async () => {
+    const icon = await makeSquarePng(1024);
+    await repack(baseInput({ iconPng1024: icon }));
+
+    const extractDir = join(root, 'verify-extract-no-permissions');
+    const { extractZip } = await import('../src/extract');
+    await extractZip(outputIpaPath, extractDir);
+    const appDir = join(extractDir, 'Payload', 'Base.app');
+
+    const { readInfoPlist } = await import('../src/info-plist');
+    const plist = await readInfoPlist(join(appDir, 'Info.plist'));
+    expect(plist.NSFaceIDUsageDescription).toBeUndefined();
+    expect(plist.NSCameraUsageDescription).toBeUndefined();
+    expect(plist.NSPhotoLibraryUsageDescription).toBeUndefined();
+    expect(plist.NSLocationWhenInUseUsageDescription).toBeUndefined();
+    expect(existsSync(join(appDir, 'en.lproj', 'InfoPlist.strings'))).toBe(false);
+    expect(existsSync(join(appDir, 'ru.lproj', 'InfoPlist.strings'))).toBe(false);
+  });
+
   it('leaves the base-provided splash.png untouched when splashPng is omitted', async () => {
     const icon = await makeSquarePng(1024);
     await repack(baseInput({ iconPng1024: icon }));
@@ -157,6 +213,7 @@ describe('repack', () => {
       'validateConfig',
       'extract',
       'identity',
+      'permissions',
       'icons',
       'config',
       'entitlements',

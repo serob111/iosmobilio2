@@ -17,6 +17,9 @@ export default defineConfig({
       include: [
         'src/config/loadConfig.ts',
         'src/config/launchDestination.ts',
+        'src/config/sources/BundledConfigSource.ts',
+        'src/config/sources/StaticConfigSource.ts',
+        'src/config/sources/RemoteConfigSource.ts',
         'src/components/brandSplashData.ts',
         'src/notifications/registerPush.ts',
         'src/notifications/useRegisterPushOnMount.ts',

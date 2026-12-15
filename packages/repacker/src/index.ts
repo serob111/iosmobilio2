@@ -14,6 +14,16 @@ export { generateSplash } from './splash.js';
 export { validateProjectConfig, writeConfigJson } from './config-bundle.js';
 export { buildEntitlements, writeEntitlements, type EntitlementsInput } from './entitlements.js';
 export { embedProvisioningProfile } from './provisioning.js';
+export {
+  MANAGED_PERMISSION_KEYS,
+  resolvePermissionStrings,
+  applyPermissionStrings,
+  buildInfoPlistStrings,
+  writePermissionLocalizations,
+  resolveAssociatedDomains,
+  type ManagedPermissionKey,
+  type LocalizedPermissionStrings,
+} from './permissions.js';
 export { assertValidBundleId, assertValidTeamId } from './validation.js';
 export { signBundle, verifyBundle, type RcodesignConfig, type SigningCredentials } from './sign.js';
 export { repack, type RepackInput, type RepackResult, type RepackStepTiming } from './repack.js';
