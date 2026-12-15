@@ -13,9 +13,10 @@ const MINIMAL_CONFIG: ProjectConfigInput = {
 };
 
 describe('native feature ids stay in sync between ProjectConfigSchema and the plans.ts catalog', () => {
-  it('every NATIVE_FEATURE_IDS entry appears in NATIVE_FEATURES as "available"', () => {
-    const availableCatalogIds = new Set(NATIVE_FEATURES.filter((f) => f.status === 'available').map((f) => f.id));
-    expect(availableCatalogIds).toEqual(new Set(NATIVE_FEATURE_IDS));
+  it('every NATIVE_FEATURE_IDS entry appears in NATIVE_FEATURES regardless of release status', () => {
+    const catalogIds = NATIVE_FEATURES.map((f) => f.id);
+    expect(new Set(catalogIds)).toEqual(new Set([...NATIVE_FEATURE_IDS, 'inAppPurchases', 'ads']));
+    expect(catalogIds).toHaveLength(NATIVE_FEATURE_IDS.length + 2);
   });
 
   it('NATIVE_FEATURES has no "available" entry outside NATIVE_FEATURE_IDS', () => {

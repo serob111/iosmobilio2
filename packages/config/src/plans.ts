@@ -50,7 +50,7 @@ export const PLANS: Record<PlanId, Plan> = {
   },
   growth: {
     id: 'growth', price: { monthly: 69, yearly: 590, once: null }, publishedAppLimit: 1,
-    features: [available('everythingStarter'), available('faceIdSignIn'), available('socialSignIn'), available('behaviorPush'), available('personalPush'), soon('inAppPurchases'), soon('ads'), available('fiveTeammates'), available('prioritySupport')],
+    features: [available('everythingStarter'), available('faceIdSignIn'), available('socialSignIn'), soon('behaviorPush'), soon('personalPush'), soon('inAppPurchases'), soon('ads'), available('fiveTeammates'), available('prioritySupport')],
   },
   agency: {
     id: 'agency', price: { monthly: 199, yearly: 1990, once: null }, publishedAppLimit: 10,
