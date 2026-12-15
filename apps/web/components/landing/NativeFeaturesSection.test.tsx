@@ -6,7 +6,7 @@ import messages from "../../messages/en.json";
 import { NativeFeaturesSection } from "./NativeFeaturesSection";
 
 describe("NativeFeaturesSection", () => {
-  it("renders the approved catalog and only two coming-soon badges", () => {
+  it("renders the approved catalog and five coming-soon badges", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <NativeFeaturesSection />
@@ -14,9 +14,13 @@ describe("NativeFeaturesSection", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Native features. One switch each." })).toBeVisible();
-    expect(screen.getAllByRole("article")).toHaveLength(10);
+    expect(screen.getAllByRole("article")).toHaveLength(12);
+    expect(screen.getByRole("heading", { name: "Face ID app lock" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in with Face ID" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Quick actions" })).toBeVisible();
+    expect(screen.getByText("Shortcuts on your app icon: a long press opens key pages.")).toBeVisible();
     const soonBadges = screen.getAllByText("Soon");
-    expect(soonBadges).toHaveLength(2);
+    expect(soonBadges).toHaveLength(5);
     for (const badge of soonBadges) {
       expect(badge).toHaveClass("bg-neutral-bg", "text-slate");
     }

@@ -107,7 +107,7 @@ describe("PricingPage", () => {
 
     expect(screen.getByText("In-app purchases")).toBeVisible();
     expect(screen.getByText("Ads with AdMob")).toBeVisible();
-    expect(screen.getAllByText("Soon")).toHaveLength(2);
+    expect(screen.getAllByText("Soon")).toHaveLength(6);
     expect(screen.getByText("$29 goes toward your first payment")).toBeVisible();
   });
 

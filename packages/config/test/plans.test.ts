@@ -33,9 +33,9 @@ describe('PLAN_ORDER', () => {
     expect(popular).toEqual(['launch']);
   });
 
-  it('marks only in-app purchases and ads as coming soon', () => {
+  it('marks only the approved post-launch features as coming soon', () => {
     const features = [...PLAN_ORDER.flatMap((id) => PLANS[id].features), ...NATIVE_FEATURES];
     expect(new Set(features.filter((feature) => feature.status === 'soon').map((feature) => feature.id)))
-      .toEqual(new Set(['inAppPurchases', 'ads']));
+      .toEqual(new Set(['ratingAndQuickActions', 'appAnalytics', 'ratingPrompt', 'quickActions', 'analytics', 'behaviorPush', 'personalPush', 'inAppPurchases', 'ads']));
   });
 });
