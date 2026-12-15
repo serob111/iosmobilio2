@@ -64,6 +64,25 @@ describe('buildAasaDocument', () => {
     expect(doc.applinks).toBeDefined();
     expect(doc.webcredentials).toBeDefined();
   });
+
+  it('includes webcredentials when socialSignIn is enabled, even without faceIdSignIn', () => {
+    const doc = buildAasaDocument(
+      configWith({ socialSignIn: { ...DEFAULT_FEATURES.socialSignIn, enabled: true, providers: ['google'] } }),
+      TEAM_ID,
+    );
+    expect(doc).toEqual({ webcredentials: { apps: [`${TEAM_ID}.am.mobilio.test`] } });
+  });
+
+  it('includes a single webcredentials section when both faceIdSignIn and socialSignIn are enabled', () => {
+    const doc = buildAasaDocument(
+      configWith({
+        faceIdSignIn: { enabled: true, usageText: { en: 'x', ru: 'x' } },
+        socialSignIn: { ...DEFAULT_FEATURES.socialSignIn, enabled: true, providers: ['google'] },
+      }),
+      TEAM_ID,
+    );
+    expect(doc).toEqual({ webcredentials: { apps: [`${TEAM_ID}.am.mobilio.test`] } });
+  });
 });
 
 describe('checkClientAasa', () => {

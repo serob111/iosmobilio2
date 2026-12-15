@@ -23,10 +23,14 @@ export type AasaCheckStatus = {
 /**
  * The AASA file a client must place at
  * `https://<their domain>/.well-known/apple-app-site-association` — only the sections
- * this project's enabled features actually need (deepLinks → applinks, faceIdSignIn →
- * webcredentials). `teamId` is Mobilio's own team id for Ad Hoc (every client is signed
- * under our account today); becomes the client's own team id once a client can sign
- * under their own Apple Developer account instead — see Фаза 2 spec / STATUS.md.
+ * this project's enabled features actually need (deepLinks → applinks; faceIdSignIn or
+ * socialSignIn → webcredentials — both rely on the same Shared Web Credentials
+ * relationship, faceIdSignIn for WKWebView's Keychain autofill, socialSignIn for
+ * ASWebAuthenticationSession's https callback, see
+ * apps/shell/src/auth/socialSignIn.ts and entitlements.ts's webcredentialsDomains).
+ * `teamId` is Mobilio's own team id for Ad Hoc (every client is signed under our
+ * account today); becomes the client's own team id once a client can sign under their
+ * own Apple Developer account instead — see Фаза 2 spec / STATUS.md.
  */
 export function buildAasaDocument(config: ProjectConfig, teamId: string): AasaDocument {
   const appId = `${teamId}.${config.bundleId}`;
@@ -34,7 +38,7 @@ export function buildAasaDocument(config: ProjectConfig, teamId: string): AasaDo
   if (config.features.deepLinks) {
     doc.applinks = { details: [{ appIDs: [appId], components: [{ '/': '/*' }] }] };
   }
-  if (config.features.faceIdSignIn.enabled) {
+  if (config.features.faceIdSignIn.enabled || config.features.socialSignIn.enabled) {
     doc.webcredentials = { apps: [appId] };
   }
   return doc;
