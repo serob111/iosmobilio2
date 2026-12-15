@@ -46,7 +46,7 @@ export const PLANS: Record<PlanId, Plan> = {
   },
   launch: {
     id: 'launch', price: { monthly: 29, yearly: 199, once: null }, mostPopular: true, publishedAppLimit: 1,
-    features: [available('onePublishedApp'), available('guidedPublishing'), available('broadcastPush'), available('faceIdLock'), available('deviceTools'), available('ratingAndQuickActions'), available('appAnalytics'), available('appleReviewHelp')],
+    features: [available('onePublishedApp'), available('guidedPublishing'), available('broadcastPush'), available('faceIdLock'), available('deviceTools'), soon('ratingAndQuickActions'), soon('appAnalytics'), available('appleReviewHelp')],
   },
   growth: {
     id: 'growth', price: { monthly: 69, yearly: 590, once: null }, publishedAppLimit: 1,
@@ -60,8 +60,8 @@ export const PLANS: Record<PlanId, Plan> = {
 
 export const NATIVE_FEATURES: readonly Feature<NativeFeatureId>[] = [
   available('faceIdLock'), available('faceIdSignIn'), available('socialSignIn'), available('scanner'),
-  available('cameraUploads'), available('location'), available('ratingPrompt'), available('quickActions'),
-  available('analytics'), available('push'),
+  available('cameraUploads'), available('location'), soon('ratingPrompt'), soon('quickActions'),
+  soon('analytics'), available('push'),
   soon('inAppPurchases'), soon('ads'),
 ];
 
