@@ -5,8 +5,8 @@ This file is the status source for the `design-web` branch. The main stage-3 ses
 
 ## Current phase
 
-Part A is complete and paused pending the owner's next signal. Do not start new screens.
-The branch was synchronized with `origin/stage-3` in `4e895be`.
+The reduced-launch pricing/roadmap phase is complete (2026-12-16). Part A remains
+complete; Part B editor work is isolated in design-part-b. Stop after the phase report.
 
 ## Completed Part A work
 
@@ -110,3 +110,63 @@ of the latest infrastructure change:
   build runner.
 
 No real Apple service or GitHub Actions run was performed in that prior validation.
+
+
+## Reduced-launch pricing and roadmap ? 2026-12-16
+
+### Commits
+
+- `65cd645`: catalog statuses for scanner, camera uploads, location and Starter deviceTools;
+  updates status assertions without running packages/config tests.
+- `4e45683`: Starter + TestFlight pricing, Pro/Agency Soon + Notify me, removal of the paid
+  iPhone-test card/copy, two-card landing teaser. Preview remains free. Removed the future
+  Mobilio Preview app from the current free-plan benefits. Legacy testOnIphone catalog
+  data is retained for compatibility but no longer rendered publicly.
+- `57dac79`: remove the obsolete test-plan styling branch found by TypeScript.
+- `246ba54`: shared ten-card Coming soon section before landing FAQ, /roadmap and footer link.
+- `0987118`: localized waitlist form, HTTP contract, validation/error states and MSW tests.
+- `2bac17c`: production capture script and all six requested screenshots.
+- design-part-b: `d2c37a1` carries statuses; `fba70b8` locks postponed settings even when a
+  stored config has them enabled. Future-setting tests explicitly simulate release.
+
+### Evidence
+
+In docs/design/implemented:
+
+- launch-pricing-1440-en.png
+- launch-pricing-1440-ru.png
+- launch-pricing-390-en.png
+- coming-soon-1440-en.png
+- coming-soon-1440-ru.png
+- coming-soon-390-en.png
+
+Captured by apps/web/e2e/capture-launch.mjs from next build / next start on isolated
+port 3200. Reviewed all six images. Checked pricing, landing and roadmap in both
+locales at 1440/390/320 with reduced motion and no horizontal overflow. Confirmed
+roadmap precedes FAQ, Pro/Agency links reach /roadmap#notify, footer links work, and
+mocked waitlist submissions succeed in both locales. No page errors observed.
+
+### Validation
+
+Only apps/web tests were run. design-web: 184/184 tests across 39 files, coverage
+statements/lines 86.66%, branches 80.39%, functions 93.93%. Lint passed; production
+build (including TypeScript) passed, with the existing middleware deprecation warning.
+Shared config was built, not tested. design-part-b: 16 targeted editor tests passed;
+lint/typecheck passed after regenerating Next route types for that branch.
+
+The screenshot API and waitlist responses are fixtures, and Vitest uses MSW. No live
+PostgreSQL, Redis, S3, Apple service or GitHub Actions verification was performed for
+this phase. Production API/database code was not changed, and no migration was added.
+
+### Waitlist handoff and deliberate design choices
+
+[waitlist-contract.md](waitlist-contract.md) specifies POST /waitlist, email validation,
+unique normalized email, atomic deduplication, interest IDs, public origin policy and
+server rate limits. No endpoint exists in this branch. The UI is wired for that contract
+and mocked only in verification; until the main session implements it, real submissions
+show a retryable error, never a false success. No email is sent by this work.
+
+Existing Vivid typography, lilac surfaces, rounded cards and buttons are reused. Pro
+and Agency keep their catalog prices for reference but expose only a Notify me CTA.
+Roadmap uses numbered cards; no exact screen was supplied. Original editor quick-action
+screenshots document the prior phase and are superseded by the new launch availability.
