@@ -188,19 +188,18 @@ describe("ProjectEditor with DraftAdapter", () => {
 describe("ProjectEditor with ProjectAdapter", () => {
   const ORG_ID = "org-1";
   const PROJECT_ID = "project-1";
-  it("saves native settings, reflects the scanner immediately and associates server errors with the field", async () => {
+  it("saves available native settings and associates server errors with their field", async () => {
     const user = userEvent.setup();
     renderWithIntl(<ProjectEditor adapter={createProjectAdapter(ORG_ID, PROJECT_ID, "http://proxy.test", baseConfig())} />);
     await user.click(screen.getByRole("button", { name: "Features" }));
-    await user.click(screen.getByLabelText("Scanner"));
-    await user.selectOptions(screen.getByLabelText("Show scanner as"), "tab");
-    expect(screen.getByRole("button", { name: "Scanner" })).toBeVisible();
-    await user.type(screen.getByLabelText("Address template for non-URL codes"), "invalid");
-    updateProjectConfig.mockRejectedValueOnce(new ApiError("VALIDATION_ERROR", "Invalid config", [{ path: ["features", "scanner", "codeUrlTemplate"], code: "custom" }]));
+    await user.click(screen.getByLabelText("Face ID app lock"));
+    await user.click(screen.getByText("Permission request text"));
+    await user.clear(screen.getByLabelText("English"));
+    updateProjectConfig.mockRejectedValueOnce(new ApiError("VALIDATION_ERROR", "Invalid config", [{ path: ["features", "faceIdLock", "usageText", "en"], code: "too_small" }]));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Check this value.")).toBeVisible();
-    expect(screen.getByLabelText("Address template for non-URL codes")).toHaveAttribute("aria-invalid", "true");
-    expect(updateProjectConfig).toHaveBeenCalledWith(ORG_ID, PROJECT_ID, expect.objectContaining({ features: expect.objectContaining({ scanner: expect.objectContaining({ enabled: true, placement: "tab" }) }) }));
+    expect(screen.getByLabelText("English")).toHaveAttribute("aria-invalid", "true");
+    expect(updateProjectConfig).toHaveBeenCalledWith(ORG_ID, PROJECT_ID, expect.objectContaining({ features: expect.objectContaining({ faceIdLock: expect.objectContaining({ enabled: true }) }) }));
   });
 
   beforeEach(() => {

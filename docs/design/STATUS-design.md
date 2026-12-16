@@ -176,3 +176,17 @@ screen and follows Foundations colors, typography, panels and controls.
 - Full monorepo tests and live-service E2E remain unrun pending the owner's signal.
 
 Visual review details: [design-qa.md](design-qa.md).
+
+
+## Reduced launch scope ? 2026-12-16
+
+Owner decision supersedes the original Part B feature availability and expanded
+quick-actions screenshots. Scanner, camera uploads, location, rating prompt, quick
+actions and analytics now join purchases/ads as inactive Soon cards. The catalog
+change was cherry-picked as `d2c37a1` from design-web `65cd645`.
+
+Previously enabled postponed settings are also hidden; saved configuration values
+are preserved. Available Face ID/social sign-in/push settings remain editable.
+The 16 targeted editor tests pass; future settings tests explicitly simulate release
+inside their fixture. No native runtime or real service testing was performed.
+Public pricing/roadmap changes and six new production screenshots belong to design-web.

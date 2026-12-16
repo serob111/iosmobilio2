@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -8,6 +8,17 @@ import { DEFAULT_FEATURES, NATIVE_FEATURES } from "@mobilio/config";
 import { NativeFeaturesEditor } from "@/components/editor/NativeFeaturesEditor";
 import en from "../../messages/en.json";
 import ru from "../../messages/ru.json";
+
+// Future settings remain tested by explicitly simulating their release in this fixture.
+vi.mock("@mobilio/config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mobilio/config")>();
+  return { ...actual, NATIVE_FEATURES: actual.NATIVE_FEATURES.map((feature) => ({ ...feature })) };
+});
+const releaseStatus = NATIVE_FEATURES.map((feature) => feature.status);
+afterEach(() => NATIVE_FEATURES.forEach((feature, index) => { feature.status = releaseStatus[index]!; }));
+function releaseForTest(...ids: string[]) {
+  for (const feature of NATIVE_FEATURES) if (ids.includes(feature.id)) feature.status = "available";
+}
 
 function Fixture({ locale = "en" }: { locale?: "en" | "ru" }) {
   const [features, setFeatures] = useState(structuredClone(DEFAULT_FEATURES));
@@ -21,9 +32,18 @@ describe("NativeFeaturesEditor", () => {
     render(<Fixture locale={locale} />);
     expect(screen.getAllByRole("article")).toHaveLength(NATIVE_FEATURES.length);
     const disabled = screen.getAllByRole("checkbox").filter((input) => (input as HTMLInputElement).disabled);
-    expect(disabled).toHaveLength(2);
+    expect(disabled).toHaveLength(8);
     expect(screen.getAllByText("Starter").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pro").length).toBeGreaterThan(0);
+  });
+  it("keeps postponed settings inaccessible even in a previously enabled config", () => {
+    const features = structuredClone(DEFAULT_FEATURES);
+    for (const id of ["scanner", "cameraUploads", "location", "ratingPrompt", "quickActions", "analytics"] as const) features[id].enabled = true;
+    render(<NextIntlClientProvider locale="en" messages={en}><NativeFeaturesEditor features={features} onChange={() => {}} errors={{ "features.scanner.codeUrlTemplate": "Invalid" }} /></NextIntlClientProvider>);
+    for (const name of ["Scanner", "Quick actions", "Rating prompt"]) expect(screen.getByLabelText(name)).toBeDisabled();
+    expect(screen.queryByLabelText("Show scanner as")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("After this many launches")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+ Add action (up to 4)" })).not.toBeInTheDocument();
   });
   it("warns for social sign-in without Apple and clears the warning when Apple is added", async () => {
     const user = userEvent.setup(); render(<Fixture />);
@@ -34,7 +54,8 @@ describe("NativeFeaturesEditor", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(JSON.parse(screen.getByTestId("config").textContent!).socialSignIn.providers).toEqual(["google", "apple"]);
   });
-  it("limits quick actions to four, preserves edits when reordered and supports removal", async () => {
+  it("limits quick actions to four, preserves edits when reordered and supports removal after release", async () => {
+    releaseForTest("quickActions");
     const user = userEvent.setup(); render(<Fixture />);
     await user.click(screen.getByLabelText("Quick actions"));
     const card = within(screen.getByLabelText("Quick actions").closest("article")!);
@@ -47,7 +68,8 @@ describe("NativeFeaturesEditor", () => {
     await user.click(card.getAllByRole("button", { name: "Remove" })[0]!);
     expect(add).toBeEnabled(); expect(card.getAllByLabelText("Title")).toHaveLength(3);
   });
-  it("shows default permission copy and persists scanner placement and rating settings", async () => {
+  it("shows default permission copy and persists scanner placement and rating settings after release", async () => {
+    releaseForTest("scanner", "ratingPrompt");
     const user = userEvent.setup(); render(<Fixture />);
     await user.click(screen.getByLabelText("Scanner"));
     await user.selectOptions(screen.getByLabelText("Show scanner as"), "tab");

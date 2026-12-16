@@ -49,7 +49,7 @@ export function NativeFeaturesEditor({ features, onChange, errors }: Props) {
         <ToggleRow label={<span className="text-base font-bold">{catalog("items." + id + ".name")}</span>} checked={enabled} disabled={!supported || meta.status === "soon"} onChange={(e) => id === "push" ? onChange({ ...features, push: e.target.checked }) : patch(id as Exclude<Id, "push">, { enabled: e.target.checked })} />
         <p className="text-sm leading-relaxed text-slate">{catalog("items." + id + ".description")}</p>
         {meta.status === "soon" ? <StatusBadge status="draft">{catalog("soon")}</StatusBadge> : null}
-        {enabled || Object.keys(errors).some((path) => path.startsWith("features." + id + ".")) ? <div className="space-y-4 border-t border-line pt-4">
+        {meta.status !== "soon" && (enabled || Object.keys(errors).some((path) => path.startsWith("features." + id + "."))) ? <div className="space-y-4 border-t border-line pt-4">
           {id === "faceIdLock" ? <>
             <ToggleRow label={t("featureSettings.onLaunch")} checked={features.faceIdLock.onLaunch} onChange={(e) => patch("faceIdLock", { onLaunch: e.target.checked })} />
             <ToggleRow label={t("featureSettings.afterBackground")} checked={features.faceIdLock.afterBackgroundMinutes !== null} onChange={(e) => patch("faceIdLock", { afterBackgroundMinutes: e.target.checked ? 5 : null })} />
