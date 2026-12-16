@@ -94,15 +94,8 @@
       "previewTagline": "See your app on the site and on your phone.",
       "previewFeature1": "App preview in seconds",
       "previewFeature2": "Edit name, icon, colors, tabs",
-      "previewFeature3": "Open on your phone by QR code",
+      "previewFeature3": "Share a preview link",
       "previewCta": "Start free",
-      "testOnIphoneBadge": "Most popular",
-      "testOnIphoneUnit": "one-time",
-      "testOnIphoneTagline": "A real build on your own iPhone, with your icon on the home screen.",
-      "testOnIphoneFeature1": "Install from a link, no computer",
-      "testOnIphoneFeature2": "Push notifications included",
-      "testOnIphoneFeature3": "Credited toward publishing",
-      "testOnIphoneCta": "Get it on my iPhone",
       "launchUnit": "per month",
       "launchTagline": "Your app live on the App Store, under your own name.",
       "launchFeature1": "App Store submission and review help",
@@ -116,7 +109,7 @@
       "q1": "Do I need a Mac or Xcode?",
       "a1": "No. You do everything in the browser. We build and sign the app on our side.",
       "q2": "Do I need an Apple Developer account?",
-      "a2": "Only to publish on the App Store. The preview and the iPhone test work without one.",
+      "a2": "You need an Apple Developer account for TestFlight and App Store publishing. The browser preview is free and needs no Apple account.",
       "q3": "What if Apple rejects my app?",
       "a3": "We explain the reason in plain words, make the changes with you and submit again.",
       "q4": "Will changes on my site show up in the app?",
@@ -334,7 +327,7 @@
   },
   "pricing": {
     "title": "Pay when your app is real",
-    "subtitle": "Preview is free forever. Test on your iPhone for {testPrice}, then publish monthly or yearly. Cancel any time.",
+    "subtitle": "Preview is free forever. Test on your iPhone with TestFlight, then publish monthly or yearly. Cancel any time.",
     "billingPeriodLabel": "Billing period",
     "monthly": "Monthly",
     "yearly": "Yearly · save up to {savings}%",
@@ -351,11 +344,6 @@
       "name": "Preview",
       "tagline": "See your site as an app.",
       "cta": "Start free"
-    },
-    "testOnIphone": {
-      "name": "Test on iPhone",
-      "tagline": "A real build on your own iPhone.",
-      "cta": "Test my app"
     },
     "launch": {
       "name": "Starter",
@@ -381,7 +369,6 @@
       "customIdentity": "Your icon, name and launch screen",
       "unlimitedRebuilds": "Rebuild as often as you like",
       "noAppleAccount": "No Apple Developer account needed",
-      "testCredit": "{testPrice} goes toward your first payment",
       "onePublishedApp": "1 published app",
       "guidedPublishing": "Guided App Store publishing",
       "broadcastPush": "Push notifications to all users",
@@ -403,7 +390,8 @@
       "everythingPro": "Everything in Pro",
       "clientAppleAccounts": "Publish to each client's Apple account",
       "unbrandedPreviews": "Unbranded preview links",
-      "unlimitedTeammates": "Unlimited teammates"
+      "unlimitedTeammates": "Unlimited teammates",
+      "testFlight": "Test on your iPhone with TestFlight before you publish"
     },
     "addOn": {
       "title": "Done-for-you publishing · {price} once",
@@ -425,7 +413,8 @@
       "a5": "No code changes. You upload one small file that we generate, and we check that it's in place.",
       "q6": "Can I switch between monthly and yearly?",
       "a6": "Yes, any time. The change applies from your next billing date."
-    }
+    },
+    "notify": "Notify me"
   },
   "errors": {
     "INVALID_URL": "That doesn't look like a valid URL.",

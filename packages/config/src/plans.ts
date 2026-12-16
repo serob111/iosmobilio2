@@ -8,7 +8,7 @@ export type FeatureStatus = 'available' | 'soon';
 export type PlanFeatureId =
   | 'unlimitedPreviews' | 'sharePreviewLink' | 'mobilioPreviewApp' | 'editAppearance'
   | 'twoIphones' | 'customIdentity' | 'unlimitedRebuilds' | 'noAppleAccount' | 'testCredit'
-  | 'onePublishedApp' | 'guidedPublishing' | 'broadcastPush' | 'faceIdLock' | 'deviceTools'
+  | 'testFlight' | 'onePublishedApp' | 'guidedPublishing' | 'broadcastPush' | 'faceIdLock' | 'deviceTools'
   | 'ratingAndQuickActions' | 'appAnalytics' | 'appleReviewHelp'
   | 'everythingStarter' | 'faceIdSignIn' | 'socialSignIn' | 'behaviorPush' | 'personalPush'
   | 'inAppPurchases' | 'ads' | 'fiveTeammates' | 'prioritySupport'
@@ -38,7 +38,7 @@ const soon = <Id extends string>(id: Id): Feature<Id> => ({ id, status: 'soon' }
 export const PLANS: Record<PlanId, Plan> = {
   preview: {
     id: 'preview', price: { monthly: 0, yearly: 0, once: null }, publishedAppLimit: 0,
-    features: [available('unlimitedPreviews'), available('sharePreviewLink'), available('mobilioPreviewApp'), available('editAppearance')],
+    features: [available('unlimitedPreviews'), available('sharePreviewLink'), available('editAppearance')],
   },
   testOnIphone: {
     id: 'testOnIphone', price: { monthly: null, yearly: null, once: 29 }, publishedAppLimit: 0,
@@ -46,7 +46,7 @@ export const PLANS: Record<PlanId, Plan> = {
   },
   launch: {
     id: 'launch', price: { monthly: 29, yearly: 199, once: null }, mostPopular: true, publishedAppLimit: 1,
-    features: [available('onePublishedApp'), available('guidedPublishing'), available('broadcastPush'), available('faceIdLock'), soon('deviceTools'), soon('ratingAndQuickActions'), soon('appAnalytics'), available('appleReviewHelp')],
+    features: [available('testFlight'), available('onePublishedApp'), available('guidedPublishing'), available('broadcastPush'), available('faceIdLock'), soon('deviceTools'), soon('ratingAndQuickActions'), soon('appAnalytics'), available('appleReviewHelp')],
   },
   growth: {
     id: 'growth', price: { monthly: 69, yearly: 590, once: null }, publishedAppLimit: 1,

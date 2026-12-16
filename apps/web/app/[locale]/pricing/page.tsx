@@ -28,15 +28,14 @@ const PLAN_CTA_HREF: Record<PlanId, string> = {
   preview: "/#start",
   testOnIphone: "/#start",
   launch: "/login",
-  growth: "/login",
-  agency: "/login",
+  growth: "/roadmap#notify",
+  agency: "/roadmap#notify",
 };
 
 export default function PricingPage() {
   const t = useTranslations("pricing");
   const locale = useLocale();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
-  const testPrice = formatUsd(PLANS.testOnIphone.price.once ?? 0, locale);
 
   return (
     <div className="flex flex-1 flex-col bg-mist text-ink">
@@ -46,7 +45,7 @@ export default function PricingPage() {
           <h1 className="max-w-[820px] text-balance font-[family-name:var(--font-unbounded)] text-[34px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[44px] lg:text-[56px] lg:leading-[1.05]">
             {t("title")}
           </h1>
-          <p className="max-w-[680px] text-base leading-relaxed text-slate lg:text-lg">{t("subtitle", { testPrice })}</p>
+          <p className="max-w-[680px] text-base leading-relaxed text-slate lg:text-lg">{t("subtitle")}</p>
           <div role="radiogroup" aria-label={t("billingPeriodLabel")} className="flex gap-1 rounded-pill border-[1.5px] border-line bg-white p-1">
             <button
               type="button"
@@ -75,12 +74,13 @@ export default function PricingPage() {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {PLAN_ORDER.map((planId) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {PLAN_ORDER.filter((id) => id !== "testOnIphone").map((planId) => {
             const plan = PLANS[planId];
             const price = planPriceForPeriod(plan, period);
             const isOnce = plan.price.once !== null;
             const isDark = planId === "launch";
+            const comingSoon = planId === "growth" || planId === "agency";
             return (
               <div
                 key={planId}
@@ -89,6 +89,7 @@ export default function PricingPage() {
                   isDark ? "bg-ink text-white" : "bg-white",
                 ].join(" ")}
               >
+                {comingSoon ? <span className="self-start"><StatusBadge status="draft">{t("soon")}</StatusBadge></span> : null}
                 {plan.mostPopular ? (
                   <span className="absolute -top-3 left-6 flex h-6 items-center rounded-pill bg-lime px-3 text-xs font-bold text-ink">
                     {t("mostPopular")}
@@ -127,14 +128,14 @@ export default function PricingPage() {
                     isDark ? "bg-lime text-ink" : planId === "preview" || planId === "agency" ? "border-[1.5px] border-line text-ink" : planId === "testOnIphone" ? "bg-violet text-white" : "bg-violet text-white",
                   ].join(" ")}
                 >
-                  {t(`${planId}.cta`)}
+                  {comingSoon ? t("notify") : t(`${planId}.cta`)}
                 </Link>
                 <ul className="flex flex-1 flex-col gap-2.5 text-[15px] leading-tight">
                   {plan.features.map((feature) => (
                     <li key={feature.id} className="flex items-start gap-2">
                       <span aria-hidden="true" className={isDark ? "text-lime" : "text-violet"}>✓</span>
                       <span>
-                        {t(`features.${feature.id}`, { testPrice })}
+                        {t(`features.${feature.id}`)}
                         {feature.status === "soon" ? (
                           <span className="ml-1.5 inline-flex">
                             <StatusBadge status="draft">{t("soon")}</StatusBadge>

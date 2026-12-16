@@ -51,7 +51,7 @@ describe("PricingPage", () => {
     const { default: PricingPage, formatUsd } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
-    for (const planId of PLAN_ORDER) {
+    for (const planId of PLAN_ORDER.filter((id) => id !== "testOnIphone")) {
       expect(screen.getAllByText(formatUsd(planPriceForPeriod(PLANS[planId], "monthly"), "en")).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText(/\[.*\]/)).not.toBeInTheDocument();
@@ -77,8 +77,8 @@ describe("PricingPage", () => {
     const { default: PricingPage } = await import("../../app/[locale]/pricing/page");
     render(<PricingPage />);
 
-    for (const planId of PLAN_ORDER) {
-      const cta = screen.getAllByRole("link", { name: enMessages.pricing[planId].cta }).find((link) => link.classList.contains("min-h-12"));
+    for (const planId of PLAN_ORDER.filter((id) => id !== "testOnIphone")) {
+      const cta = screen.getAllByRole("link", { name: planId === "growth" || planId === "agency" ? enMessages.pricing.notify : enMessages.pricing[planId].cta }).find((link) => link.classList.contains("min-h-12"));
       expect(cta).toBeDefined();
       expect(cta).toHaveClass("min-h-12", "py-3", "text-center");
       expect(cta).not.toHaveClass("h-12");
@@ -92,12 +92,12 @@ describe("PricingPage", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Yearly · save up to 43%" }));
 
-    for (const planId of PLAN_ORDER) {
+    for (const planId of PLAN_ORDER.filter((id) => id !== "testOnIphone")) {
       expect(screen.getAllByText(formatUsd(planPriceForPeriod(PLANS[planId], "yearly"), "en")).length).toBeGreaterThan(0);
     }
     // The one-time plans don't change with the billing period toggle.
     expect(screen.getByText("$0")).toBeVisible();
-    expect(screen.getByText("$29")).toBeVisible();
+    expect(screen.queryByText("$29")).not.toBeInTheDocument();
   });
 
   it("renders feature availability from the shared plan catalog", async () => {
@@ -107,8 +107,11 @@ describe("PricingPage", () => {
 
     expect(screen.getByText("In-app purchases")).toBeVisible();
     expect(screen.getByText("Ads with AdMob")).toBeVisible();
-    expect(screen.getAllByText("Soon")).toHaveLength(7);
-    expect(screen.getByText("$29 goes toward your first payment")).toBeVisible();
+    expect(screen.getAllByText("Soon")).toHaveLength(9);
+    expect(screen.queryByText(/goes toward your first payment/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Test on iPhone")).not.toBeInTheDocument();
+    expect(screen.getByText("Test on your iPhone with TestFlight before you publish")).toBeVisible();
+    for (const link of screen.getAllByRole("link", { name: "Notify me" })) expect(link).toHaveAttribute("href", "/roadmap#notify");
   });
 
   it("includes the approved Face ID and billing-period questions", async () => {

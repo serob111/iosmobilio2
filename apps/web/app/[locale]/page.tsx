@@ -83,7 +83,6 @@ export default function LandingPage() {
   const locale = useLocale();
   const tPricing = useTranslations("pricing");
   const previewPrice = planPriceForPeriod(PLANS.preview, "monthly");
-  const testOnIphonePrice = planPriceForPeriod(PLANS.testOnIphone, "monthly");
   const starterPrice = planPriceForPeriod(PLANS.launch, "monthly");
 
   return (
@@ -214,7 +213,7 @@ export default function LandingPage() {
           </h2>
           <p className="text-base text-slate lg:text-lg">{t("pricingTeaser.subtitle")}</p>
         </div>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-5 rounded-card border-[1.5px] border-line p-7 lg:p-9">
             <h3 className="text-xl font-bold">{tPricing("preview.name")}</h3>
             <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em] lg:text-[48px]">${previewPrice}</span>
@@ -226,28 +225,6 @@ export default function LandingPage() {
             </div>
             <a href="#start" className="flex h-[52px] items-center justify-center rounded-pill border-[1.5px] border-ink text-base font-bold">
               {t("pricingTeaser.previewCta")}
-            </a>
-          </div>
-
-          <div className="flex flex-col gap-5 rounded-card bg-violet p-7 text-white lg:p-9">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xl font-bold">{tPricing("testOnIphone.name")}</h3>
-              <span className="rounded-pill bg-lime px-3 py-1.5 text-xs font-bold text-ink">{t("pricingTeaser.testOnIphoneBadge")}</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-[family-name:var(--font-unbounded)] text-4xl font-extrabold tracking-[-0.03em] lg:text-[48px]">
-                ${testOnIphonePrice}
-              </span>
-              <span className="text-lilac">{t("pricingTeaser.testOnIphoneUnit")}</span>
-            </div>
-            <p className="text-base leading-relaxed text-lilac">{t("pricingTeaser.testOnIphoneTagline")}</p>
-            <div className="flex flex-1 flex-col gap-3 text-base">
-              <span>{t("pricingTeaser.testOnIphoneFeature1")}</span>
-              <span>{t("pricingTeaser.testOnIphoneFeature2")}</span>
-              <span>{t("pricingTeaser.testOnIphoneFeature3")}</span>
-            </div>
-            <a href="#start" className="flex h-[52px] items-center justify-center rounded-pill bg-lime text-base font-bold text-ink">
-              {t("pricingTeaser.testOnIphoneCta")}
             </a>
           </div>
 
