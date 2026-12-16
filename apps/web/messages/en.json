@@ -123,7 +123,8 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "contact": "Contact",
-      "copyright": "© {year} Mobilio"
+      "copyright": "© {year} Mobilio",
+      "roadmap": "Roadmap"
     },
     "nativeFeatures": {
       "title": "Native features. One switch each.",
@@ -468,5 +469,52 @@
     "ownerPrompt": "Is this your app?",
     "signIn": "Sign in",
     "ownerSuffix": "to share a new link."
+  },
+  "roadmap": {
+    "title": "Coming soon",
+    "subtitle": "What we're building next. Leave your email and we'll tell you when it's live.",
+    "notify": "Notify me",
+    "items": {
+      "android": {
+        "name": "Android apps",
+        "description": "Publish to Google Play from the same project."
+      },
+      "tv": {
+        "name": "TV apps",
+        "description": "Android TV, Google TV and Fire TV. Your site, controlled with a remote."
+      },
+      "previewApp": {
+        "name": "Mobilio Preview app",
+        "description": "See your app on your iPhone in seconds, by QR code."
+      },
+      "accountFreeTest": {
+        "name": "Test without an Apple account",
+        "description": "A real build on your iPhone before you pay Apple."
+      },
+      "smartPush": {
+        "name": "Smart push",
+        "description": "Abandoned-cart reminders, pushes by pages visited, messages to one customer."
+      },
+      "deviceTools": {
+        "name": "Scanner, camera and location",
+        "description": "QR and barcodes, uploads from the camera, maps and delivery."
+      },
+      "analytics": {
+        "name": "App analytics",
+        "description": "Installs, opens and top pages in your dashboard."
+      },
+      "ratingAndQuickActions": {
+        "name": "Rating prompt and quick actions",
+        "description": "Ask for App Store reviews and add shortcuts to your app icon."
+      },
+      "monetization": {
+        "name": "In-app purchases and ads",
+        "description": "Sell digital goods and earn from AdMob."
+      },
+      "plans": {
+        "name": "Pro and Agency plans",
+        "description": "Teams, more apps and publishing to your clients' accounts."
+      }
+    }
   }
 }

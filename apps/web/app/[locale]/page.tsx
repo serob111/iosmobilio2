@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { Footer } from "@/components/ui/Footer";
 import { SiteUrlForm } from "@/components/landing/SiteUrlForm";
 import { HeroPhonesDesktop, HeroPhonesMobile } from "@/components/landing/HeroPhones";
+import { RoadmapSection } from "@/components/roadmap/RoadmapSection";
 import { NativeFeaturesSection } from "@/components/landing/NativeFeaturesSection";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { PLANS, planPriceForPeriod, APPLE_DEVELOPER_PROGRAM_PRICE_USD } from "@mobilio/config";
@@ -251,6 +252,8 @@ export default function LandingPage() {
           {t("pricingTeaser.disclaimer", { price: `$${APPLE_DEVELOPER_PROGRAM_PRICE_USD}` })}
         </p>
       </section>
+
+      <RoadmapSection />
 
       {/* FAQ */}
       <section id="faq" className="bg-mist">

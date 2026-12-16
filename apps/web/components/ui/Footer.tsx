@@ -15,6 +15,7 @@ export function Footer() {
           <Logo tone="white" />
         </Link>
         <nav aria-label="Footer" className="flex flex-wrap gap-6">
+          <Link href="/roadmap">{t("roadmap")}</Link>
           <Link href="/legal/privacy">{t("privacy")}</Link>
           <Link href="/legal/terms">{t("terms")}</Link>
           <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "support@mobilio.am"}`}>{t("contact")}</a>
