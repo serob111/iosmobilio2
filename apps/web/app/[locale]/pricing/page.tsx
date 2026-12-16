@@ -125,7 +125,7 @@ export default function PricingPage() {
                   href={PLAN_CTA_HREF[planId]}
                   className={[
                     "flex min-h-12 items-center justify-center rounded-pill px-3 py-3 text-center text-[15px] font-bold leading-snug",
-                    isDark ? "bg-lime text-ink" : planId === "preview" || planId === "agency" ? "border-[1.5px] border-line text-ink" : planId === "testOnIphone" ? "bg-violet text-white" : "bg-violet text-white",
+                    isDark ? "bg-lime text-ink" : planId === "preview" || planId === "agency" ? "border-[1.5px] border-line text-ink" : "bg-violet text-white",
                   ].join(" ")}
                 >
                   {comingSoon ? t("notify") : t(`${planId}.cta`)}
