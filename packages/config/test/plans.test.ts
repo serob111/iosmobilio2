@@ -36,6 +36,6 @@ describe('PLAN_ORDER', () => {
   it('marks only the approved post-launch features as coming soon', () => {
     const features = [...PLAN_ORDER.flatMap((id) => PLANS[id].features), ...NATIVE_FEATURES];
     expect(new Set(features.filter((feature) => feature.status === 'soon').map((feature) => feature.id)))
-      .toEqual(new Set(['ratingAndQuickActions', 'appAnalytics', 'ratingPrompt', 'quickActions', 'analytics', 'behaviorPush', 'personalPush', 'inAppPurchases', 'ads']));
+      .toEqual(new Set(['scanner', 'cameraUploads', 'location', 'deviceTools', 'ratingAndQuickActions', 'appAnalytics', 'ratingPrompt', 'quickActions', 'analytics', 'behaviorPush', 'personalPush', 'inAppPurchases', 'ads']));
   });
 });
