@@ -11,9 +11,5 @@
     "unsupportedTitle": "Вход здесь недоступен",
     "unsupportedMessage": "Ваша версия iOS не поддерживает вход внутри приложения. Продолжите в Safari.",
     "openSafari": "Открыть в Safari"
-  },
-  "scanner": {
-    "close": "Закрыть",
-    "grantAccess": "Разрешить доступ к камере"
   }
 }

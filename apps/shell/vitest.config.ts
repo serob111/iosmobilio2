@@ -26,8 +26,6 @@ export default defineConfig({
         'src/lock/faceIdLock.ts',
         'src/lock/useAppLock.ts',
         'src/auth/socialSignIn.ts',
-        'src/scanner/resolveScannedCode.ts',
-        'src/bridge/webApiGuards.ts',
         'src/lib/sentry.ts',
       ],
       thresholds: {

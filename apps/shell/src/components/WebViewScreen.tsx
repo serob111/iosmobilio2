@@ -7,7 +7,6 @@ import { useNetworkState } from 'expo-network';
 import type { ProjectConfig } from '@mobilio/config';
 import { OfflineScreen } from './OfflineScreen';
 import { BRIDGE_INJECTED_JS, handleBridgeMessage } from '../bridge/nativeBridge';
-import { buildWebApiGuardJs } from '../bridge/webApiGuards';
 import { handleSocialSignInNavigation, shouldInterceptForSocialSignIn, type SocialSignInDeps } from '../auth/socialSignIn';
 import { apiBaseUrl, isWeb } from '../lib/env';
 import { pushLog } from '../lib/debugLog';
@@ -18,9 +17,6 @@ type Tab = ProjectConfig['tabs'][number];
 type Props = {
   tab: Tab;
   config: ProjectConfig;
-  /** A one-shot URL to load into this WebView instead of the tab's own target — e.g. a scanned code resolved to an in-app URL (see app/main.tsx). */
-  pendingUrl?: string | null;
-  onPendingUrlConsumed?: () => void;
 };
 
 function isAllowedHost(hostname: string, allowedDomains: string[]): boolean {
@@ -64,40 +60,25 @@ function buildSocialSignInDeps(onCallbackUrl: (url: string) => void): SocialSign
   };
 }
 
-export function WebViewScreen({ tab, config, pendingUrl, onPendingUrlConsumed }: Props) {
+export function WebViewScreen({ tab, config }: Props) {
   const webviewRef = useRef<WebView>(null);
   const network = useNetworkState();
   const [retryKey, setRetryKey] = useState(0);
   const [loadError, setLoadError] = useState(false);
   // undefined = still checking the bundle, null = not found, string = resolved file:// uri
   const [htmlUri, setHtmlUri] = useState<string | null | undefined>(undefined);
-  // An externally-resolved URL to load into this WebView instead of the tab's own
-  // target — set either by a completed socialSignIn round-trip (the client's site
-  // finishing sign-in in its own session) or by a scanned code resolving to an in-app
-  // URL (see `pendingUrl` below). Reset on tab change (React's "adjusting state when a
-  // prop changes" pattern, not an effect) so switching tabs doesn't carry a stale
-  // value over.
-  const [overrideUri, setOverrideUri] = useState<string | null>(null);
+  // Set once a socialSignIn round-trip completes — the WebView then loads this instead
+  // of the tab's own target, so the client's site can finish signing in in its own
+  // session. Reset on tab change (React's "adjusting state when a prop changes"
+  // pattern, not an effect) so switching tabs doesn't carry a stale callback over.
+  const [socialCallbackUri, setSocialCallbackUri] = useState<string | null>(null);
   const [lastTab, setLastTab] = useState(tab);
   if (tab !== lastTab) {
     setLastTab(tab);
-    setOverrideUri(null);
-  }
-  // Same "adjust state during render" pattern as the tab-change reset above, just
-  // crossing into the parent's state (MainScreen owns pendingUrl, clearing it once
-  // consumed so it stays a one-shot hand-off, not a value WebViewScreen keeps reapplying).
-  const [lastPendingUrl, setLastPendingUrl] = useState(pendingUrl);
-  if (pendingUrl && pendingUrl !== lastPendingUrl) {
-    setLastPendingUrl(pendingUrl);
-    setOverrideUri(pendingUrl);
-    onPendingUrlConsumed?.();
+    setSocialCallbackUri(null);
   }
 
   const urlTarget = useMemo(() => resolveUrlTarget(config, tab), [config, tab]);
-  const injectedJs = useMemo(
-    () => BRIDGE_INJECTED_JS + buildWebApiGuardJs(config.features),
-    [config.features],
-  );
 
   useEffect(() => {
     if (isWeb || config.source.type !== 'html') return undefined;
@@ -180,8 +161,8 @@ export function WebViewScreen({ tab, config, pendingUrl, onPendingUrlConsumed }:
     );
   }
 
-  const source = overrideUri
-    ? { uri: overrideUri }
+  const source = socialCallbackUri
+    ? { uri: socialCallbackUri }
     : config.source.type === 'html' && htmlUri
       ? { uri: htmlUri, baseUrl: htmlUri.replace(/[^/]+$/, '') }
       : { uri: urlTarget ?? '' };
@@ -193,14 +174,14 @@ export function WebViewScreen({ tab, config, pendingUrl, onPendingUrlConsumed }:
       source={source}
       allowingReadAccessToURL={config.source.type === 'html' ? Paths.bundle.uri : undefined}
       pullToRefreshEnabled={config.features.pullToRefresh}
-      injectedJavaScriptBeforeContentLoaded={injectedJs}
+      injectedJavaScriptBeforeContentLoaded={BRIDGE_INJECTED_JS}
       onMessage={(event) => {
         void handleBridgeMessage(event.nativeEvent.data, webviewRef);
       }}
       onShouldStartLoadWithRequest={(request) => {
         if (config.source.type !== 'url') return true;
         if (shouldInterceptForSocialSignIn(request.url, config)) {
-          void handleSocialSignInNavigation(request.url, config, buildSocialSignInDeps(setOverrideUri));
+          void handleSocialSignInNavigation(request.url, config, buildSocialSignInDeps(setSocialCallbackUri));
           return false;
         }
         try {
