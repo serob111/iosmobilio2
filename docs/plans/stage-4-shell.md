@@ -12,13 +12,21 @@ so later phases can be started from the original spec rather than a summary.
 2. faceIdSignIn через webcredentials: WKWebView использует автозаполнение паролей из Связки ключей с Face ID, если в entitlements есть webcredentials:<домен>, а на сайте — apple-app-site-association с секцией webcredentials для <TEAM_ID>.<bundleId>. В API: эндпоинт, генерирующий AASA для проекта (applinks + webcredentials; для Ad Hoc — наш team id, позже для App Store — team id клиента), и проверка, что файл на сайте клиента на месте и корректен (через safeFetch, с кэшем; результат — статус функции для редактора).
 3. socialSignIn: навигации на accounts.google.com, appleid.apple.com, facebook.com/dialog/oauth (список в конфиге, расширяемый) открывать в ASWebAuthenticationSession с https-callback на домен клиента; полученный callback URL загружать в WebView, чтобы сайт завершил вход в своей сессии. Если для https-callback нужен свой нативный модуль — сделай на Expo Modules API. На iOS ниже нужной версии — понятное сообщение и открытие в Safari. Тест на перехват навигации и возврат callback.
 
-> **Реальный объём Фазы 3 сокращён** (решение владельца, 2026-12-15, см.
-> [[2026-12-15-defer-rating-quickactions-analytics-post-launch]]): в оболочке в этой фазе
-> реализуются только пункты 1-2 и 6 (scanner, cameraUploads/location, Sentry). Пункты 3-5
-> (ratingPrompt, quickActions, analytics) переносятся на после запуска — схема
-> `config.features` для них остаётся, в оболочке не реализуются. Спецификация ниже
-> оставлена как есть (дословно, как и весь этот файл) для будущей фазы, когда до них
-> дойдёт очередь.
+> **Реальный объём Фазы 3 сокращён дважды.** Сначала (решение владельца, 2026-12-15, см.
+> [[2026-12-15-defer-rating-quickactions-analytics-post-launch]]) — пункты 3-5
+> (ratingPrompt, quickActions, analytics) перенесены на после запуска. Затем (решение
+> владельца, 2026-12-16, см. [[2026-12-16-launch-scope-ios-android-march]], вместе с
+> датой запуска и объёмом ~середина марта 2027) — пункты 1-2 (scanner, cameraUploads,
+> location) тоже перенесены на после запуска. **В оболочке в этой фазе реализован только
+> пункт 6 (Sentry)** — `0b1ea46`. Схема `config.features` для всех перенесённых функций
+> остаётся, в оболочке не реализуются. Спецификация ниже оставлена как есть (дословно,
+> как и весь этот файл) для будущей фазы, когда до них дойдёт очередь.
+>
+> **Этот этап больше не только про iOS** — см. [[2026-12-16-launch-scope-ios-android-march]]:
+> следующий этап после «Оболочки» — Android на той же кодовой базе apps/shell. Любой новый
+> код в Фазах 4-5, где поведение платформенное (не только проверка `Platform.OS`/
+> `Platform.Version` уже существующая в socialSignIn.ts), выносить за интерфейс так, чтобы
+> Android-реализация подставлялась отдельно, а не требовала переписывать общую логику.
 
 ФАЗА 3. Остальные функции
 1. scanner: expo-camera (штрихкоды): вкладка или плавающая кнопка; URL из разрешённых доменов — в приложении, внешний — в Safari, не-URL — через codeUrlTemplate (например /search?q={code}), если он задан.
@@ -27,6 +35,13 @@ so later phases can be started from the original spec rather than a summary.
 4. quickActions: динамические пункты на иконке (поддерживаемый модуль для Expo SDK 57 или свой на Expo Modules API), тап открывает URL в приложении.
 5. analytics: анонимный install id (без IDFA и трекинга), события install, open, page_view (только путь, без query), батчи в API. В API — публичный ingest-эндпоинт по публичному ключу проекта: без cookie, исключён из CSRF-проверки, rate limit по ключу и IP, валидация, только запись; агрегаты по дням для кабинета (UI сделает Codex). Отметь в docs/decisions, как это отражается в App Privacy.
 6. Sentry для оболочки: наш DSN, вычищать URL с query, cookie и любые данные сайта клиента; source maps — в workflow сборки базы.
+
+> **Пункт 2 ниже изменён** (решение владельца, 2026-12-16, см.
+> [[2026-12-16-launch-scope-ios-android-march]]): условие «минимум 2 включённые нативные
+> функции» заменено на «минимум одна из: faceIdLock, faceIdSignIn, socialSignIn, push» —
+> ровно то подмножество NATIVE_FEATURE_IDS, что реально входит в объём этого запуска
+> (scanner/cameraUploads/location/ratingPrompt/quickActions/analytics все отложены, "минимум
+> 2 из всех" больше не имеет смысла как порог).
 
 ФАЗА 4. Анализатор сайта и готовность к ревью
 1. analyze-site: короткое имя приложения (og:site_name → application-name → домен, не больше 30 символов, без хвостов вида «— No-Code ... | Brand») и контрастный цвет бренда (контраст к белому таб-бару не ниже 3:1; если цвет сайта не проходит — ближайший подходящий оттенок). Тесты на 10+ реальных HTML-фикстурах.

@@ -157,19 +157,24 @@ below); tracked against the Ad Hoc item in the plan below, not this stage.
 
 ## Current stage: Оболочка — native features in the base shell (`stage-4`)
 
-Branched from `v0.3.0` (`032ed86`). Goal: every native capability the pricing/feature
-catalog (`packages/config/src/plans.ts`'s `NATIVE_FEATURES`) advertises as `available` —
-Face ID lock + sign-in, social sign-in, scanner, camera/photo uploads, location, push —
-actually implemented in `apps/shell`, each toggled per-project via `config.features`,
-with repack adding only the Info.plist permission strings/entitlements a given
-project's enabled features actually need. Rating prompt, Quick Actions, and analytics
-are marked `soon` in that same catalog and deferred to after launch — see
-[[2026-12-15-defer-rating-quickactions-analytics-post-launch]] — their
-`config.features` schema exists but is unused by `apps/shell` for now. Working
-phase-by-phase; each phase ends with a phase report + a `docs/STATUS.md` update before
-`/clear`. Scope boundary: `apps/web` layout/editor work is Codex's (`design-web`
-successor) — this stage only adds the API/contract a new editor screen would need, not
-the screen itself.
+Branched from `v0.3.0` (`032ed86`). Goal: every native capability in this launch's scope
+— [[2026-12-16-launch-scope-ios-android-march]]: Face ID lock + sign-in, social
+sign-in, deep links, push — actually implemented in `apps/shell`, each toggled
+per-project via `config.features`, with repack adding only the Info.plist permission
+strings/entitlements a given project's enabled features actually need. Scanner, camera/
+photo uploads, location, rating prompt, Quick Actions, and analytics are all marked
+`soon` in the pricing catalog (`packages/config/src/plans.ts`'s `NATIVE_FEATURES`) and
+deferred to after launch — see [[2026-12-15-defer-rating-quickactions-analytics-post-launch]]
+and [[2026-12-16-launch-scope-ios-android-march]] — their `config.features` schema
+exists but is unused by `apps/shell`. Working phase-by-phase; each phase ends with a
+phase report + a `docs/STATUS.md` update before `/clear`. Scope boundary: `apps/web`
+layout/editor work is Codex's (`design-web` successor) — this stage only adds the
+API/contract a new editor screen would need, not the screen itself. **This stage is
+iOS-only; the next stage brings Android onto the same `apps/shell` codebase** — any
+platform-specific behavior landing in Фазы 4-5 should sit behind an interface Android
+can implement separately, the way `socialSignIn.ts`'s `supportsHttpsCallback` already
+takes `platformOS`/`platformVersion` as parameters rather than reading `Platform.*`
+inline.
 
 Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
 
@@ -295,37 +300,22 @@ Phases (full spec for Фазы 2–5 verbatim in [[stage-4-shell]]):
   once Фаза 5 has a real build (session closes itself after the callback, sign-in
   persists in the WebView across a restart, pre-17.4 Safari fallback).
 
-### Фаза 3 — remaining features (reduced scope) — done (`2ca61bc`..`6c9ba60`, PR #7 `14dc9c3`)
+### Фаза 3 — remaining features (reduced to Sentry only) — done (`2ca61bc`..`0b1ea46`, PR #7 `14dc9c3`)
 
-**Scope reduced by owner decision, 2026-12-15** —
-[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]: this phase ships
-scanner, camera/photo uploads + location in-WebView, and shell Sentry only.
-`ratingPrompt`, `quickActions`, and `analytics` moved to the "After launch" section
-below; their `config.features` schema stays exactly as Фаза 1 shipped it, just unused
-by `apps/shell` for now. `expo-store-review`/`expo-quick-actions` removed from
-`apps/shell/package.json` (`2ca61bc`) — package-lock.json also picked up
-`expo-camera`/`expo-location`/`@sentry/react-native`, which were in package.json but
-not yet locked in either.
+**Scope reduced twice.** First (owner decision, 2026-12-15 —
+[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]): ships scanner,
+camera/photo uploads + location in-WebView, and shell Sentry; `ratingPrompt`,
+`quickActions`, `analytics` move to "After launch". Then (owner decision, 2026-12-16 —
+[[2026-12-16-launch-scope-ios-android-march]], setting the launch date/scope): scanner,
+cameraUploads, and location are *also* deferred — **this phase ships Sentry only**.
+`config.features` schema for every deferred feature stays exactly as Фаза 1 shipped it,
+just unused by `apps/shell`. `expo-store-review`/`expo-quick-actions` removed from
+`apps/shell/package.json` at the first reduction (`2ca61bc`); `expo-camera`/
+`expo-location` implemented then removed at the second (`6c9ba60` added them +
+scanner/cameraUploads/location, `0b1ea46` reverted that work — see "After launch" for
+what the reverted implementation looked like, recoverable from `6c9ba60` if this scope
+changes again).
 
-- **scanner** (`apps/shell/src/scanner/`): `resolveScannedCode` resolves a scanned code
-  to an in-app URL (own domain, same host policy `WebViewScreen` already uses for
-  external links), a Safari open (any other domain), or ignored (a non-URL code with no
-  `codeUrlTemplate` configured). `ScannerScreen` wraps `expo-camera`'s `CameraView`
-  barcode scanning; entry point is either a floating button or an extra `TabBar` icon
-  per `features.scanner.placement`, opened as a modal over whichever tab is active. An
-  in-app result loads via a new `WebViewScreen` `pendingUrl` prop — this generalizes
-  the WebView-override mechanism `socialSignIn`'s callback already used (renamed
-  `socialCallbackUri` → `overrideUri`) rather than adding a second, parallel one.
-- **cameraUploads/location** (`apps/shell/src/bridge/webApiGuards.ts`): WKWebView
-  already implements `<input type="file">` and `navigator.geolocation` natively once
-  the matching Info.plist usage-description key is present (`packages/repacker`'s
-  `permissions.ts`, Фаза 1) — a disabled feature means that key is absent, and the
-  native prompt firing anyway would crash the process (a missing usage-description
-  string is a hard crash on iOS, not a denied permission), not just fail gracefully.
-  `buildWebApiGuardJs` injects a guard only for whichever of the two features is off
-  (blocks file-input interaction; stubs `navigator.geolocation` to synthesize
-  `PERMISSION_DENIED`) — an enabled feature gets no guard, WKWebView's own
-  implementation runs as-is.
 - **Sentry** (`apps/shell/src/lib/sentry.ts`): `initSentry`, called from
   `app/_layout.tsx` with `EXPO_PUBLIC_SENTRY_DSN` (`src/lib/env.ts`, baked in at
   base-shell build time, no-op until configured). `scrubSentryEvent` strips user data,
@@ -338,9 +328,10 @@ not yet locked in either.
   prebuild time for `sentry-cli`, `EXPO_PUBLIC_SENTRY_DSN` at archive/bundle time) —
   **unverified against a real Xcode build**, same posture as every other
   not-yet-provisioned credential in this workflow.
-- Tests: `apps/shell` 117/117 (was 90 after Фаза 2), coverage on the
-  `vitest.config.ts`-listed pure-logic files 98.37%/94.07%/100%/98.37%
-  (stmts/branch/funcs/lines), every new file individually ≥92%. `packages/config`
+- Tests, final state after the scanner/cameraUploads/location revert: `apps/shell`
+  105/105 (was 90 after Фаза 2, peaked at 117 with scanner/camera/location included,
+  settled at 105 after removing them), coverage on the `vitest.config.ts`-listed
+  pure-logic files 98.78%/94.73%/100%/98.78% (stmts/branch/funcs/lines). `packages/config`
   33/33. `apps/shell`/`packages/config` typecheck and lint clean.
 - **PR #7** (`design-web` → `stage-4`, merged `14dc9c3`): fixed the Фаза-1-documented
   `apps/web`/`packages/config` breakage from the `NATIVE_FEATURE_IDS` rename
@@ -358,15 +349,18 @@ not yet locked in either.
   sandbox, not from anything touched this phase. Playwright e2e not run (a conflicting
   local `next dev` was already bound to port 3000, not a missing-infra condition).
 - **Not verified for real**: Sentry source-map upload (no Sentry project provisioned —
-  see Open questions) and the scanner/camera/location device behavior (no real iPhone
-  yet, same as every other native-feature phase so far) — both only unit/typecheck
-  verified, not run against an actual Xcode build or device.
+  see Open questions), not run against an actual Xcode build.
 
 ### Фаза 4 — site analyzer + review readiness — not started
 
 Short app name + brand-color extraction from a client's site, an App Store
-review-readiness check (tab bar, offline screen, ≥2 native features, external links
-in Safari, privacy policy, 4.8 Face ID/social-without-Apple warning).
+review-readiness check (tab bar, offline screen, external links in Safari, privacy
+policy, 4.8 Face ID/social-without-Apple warning). **Readiness condition changed**
+(owner decision, 2026-12-16 — [[2026-12-16-launch-scope-ios-android-march]]): "≥2
+native features enabled" is replaced with "at least one of faceIdLock, faceIdSignIn,
+socialSignIn, push" — exactly this launch's native-feature subset, since scanner/
+cameraUploads/location/ratingPrompt/quickActions/analytics are all deferred and "2 of
+everything" no longer makes sense as a threshold.
 
 ### Фаза 5 — new base + verification — not started
 
@@ -377,36 +371,59 @@ verification.
 
 ## Plan, in order
 
-Dated per the schedule set 2026-12-05 (supersedes the 2026-11-30 schedule — the shell
-native-features scope grew from "icons/splash/deep links polish" into its own phased
-stage, see above).
+Dated per the schedule set 2026-12-16 —
+[[2026-12-16-launch-scope-ios-android-march]] — which **supersedes the 2026-12-05
+schedule below it in this file's history**: launch is now a single combined iOS+Android
+release straight to each client's own App Store/Google Play listing, not
+Mobilio-Preview-then-Ad-Hoc-then-client-publish. Ad Hoc and Mobilio Preview move to
+"After launch" rather than sitting on the critical path.
 
-1. **Оболочка — native features** (current, `stage-4`, see above) — **~Dec 6–19**
-2. production infrastructure (Hetzner VPS, domains, TLS) — **~Dec 20–27**
-3. Mobilio Preview — build the app — **~Dec 28 – Jan 9**
-4. submit Mobilio Preview to the App Store, on Mobilio's own Apple Developer account —
-   **~Jan 10** — [[2026-11-22-adhoc-mobilio-account-appstore-client-account]]
-5. while Apple reviews that submission (**~Jan 10–30**), in parallel:
-   - Ad Hoc distribution on the Mobilio Apple Developer account
-     - Also pending for this stage: the install link (`manifest.plist`/`install.ipa`) must
-       become token-based — a random token, only its sha256 stored in the DB, with an
-       expiry and a revocation path — instead of today's bare build-id-keyed link. Not
-       touched yet; noted here so it isn't lost before Ad Hoc work actually starts.
-     - Also pending: the device-level verification item noted above (repacked `.ipa`
-       actually installs/launches on a real iPhone).
-   - payment via Paddle — pricing approved, see [[2026-11-30-pricing-approved]]
-6. **launch — ~Feb 2–6**
-7. push notifications (direct APNs) and App Store publication for clients, on each
-   client's own Apple Developer account — **Feb–March**
-8. beta — not yet dated
+1. **Оболочка — native features, iOS** (current, `stage-4`, see above) — **by
+   2026-12-23**
+2. Android shell + Android build (new stage, not yet started — same `apps/shell`
+   codebase, see the Фаза 1-5 phase breakdown above for what needs an
+   Android-equivalent: `faceIdLock`/biometric lock, `faceIdSignIn`-equivalent via
+   Credential Manager + Digital Asset Links, `socialSignIn`, deep links, push via FCM,
+   a repack-equivalent pipeline or a from-source build) — **2026-12-24 – 2027-01-09**
+3. production infrastructure (Hetzner VPS, domains, TLS) — **2027-01-12 – 2027-01-16**
+4. App Store (TestFlight test) + Google Play (internal testing) publication, **on each
+   client's own developer account** — **2027-01-19 – 2027-02-06**
+5. push notifications (APNs + FCM) — **2027-02-09 – 2027-02-16**
+6. Paddle, Starter tier only — **2027-02-16 – 2027-02-23** — pricing approved, see
+   [[2026-11-30-pricing-approved]]
+7. device verification (real iPhone + real Android device) — **2027-02-23 – 2027-03-06**
+8. **launch — ~mid-March 2027**
+
+Previously pending items re-homed, not dropped:
+- The install-link token-based-ness item (`manifest.plist`/`install.ipa` should use a
+  random token with only its sha256 stored, expiry + revocation, instead of today's
+  bare build-id-keyed link) only matters once Ad Hoc comes back post-launch — moved to
+  "After launch" below.
+- The device-level verification item (repacked `.ipa` actually installs/launches on a
+  real iPhone) is now step 7 above, for both platforms, not Ad-Hoc-specific.
 
 ## After launch
 
-Deferred out of stage-4 Фаза 3 by owner decision —
-[[2026-12-15-defer-rating-quickactions-analytics-post-launch]]. `config.features`
-schema for all three already exists (Фаза 1); none of this is implemented in
-`apps/shell` yet.
+Deferred by owner decision — [[2026-12-16-launch-scope-ios-android-march]] (which also
+folds in [[2026-12-15-defer-rating-quickactions-analytics-post-launch]]'s earlier,
+narrower deferral). `config.features` schema for every native feature below already
+exists (Фаза 1); none of it is implemented in `apps/shell` for this launch.
 
+- **Ad Hoc distribution and no-Apple-account testing** (the `testOnIphone` plan) —
+  `packages/repacker`/`RepackRunner`/`build-ipa.yml` are kept, not developed further
+  for now. Includes the install-link token-based-ness item noted above.
+- **Mobilio Preview** — Mobilio's own first App Store submission, deferred entirely;
+  see [[2026-12-05-mobilio-preview-appstore-review-requirements]] for why it needed
+  this stage's native features when it was still scheduled early.
+- **scanner**: `expo-camera` barcode scanning, a tab or floating button, in-app/Safari/
+  `codeUrlTemplate` routing. **Already implemented once, then reverted** —
+  `apps/shell/src/scanner/` at commit `6c9ba60`, removed at `0b1ea46`; resurrect from
+  there rather than rewriting from scratch when this comes back.
+- **cameraUploads/location**: `<input type="file">` + `navigator.geolocation` working
+  in-WebView when enabled, blocked (not just silently denied — see the Фаза 3 note
+  above on why a disabled feature can't just let the native prompt fire) when disabled.
+  **Already implemented once, then reverted** — `apps/shell/src/bridge/webApiGuards.ts`
+  at `6c9ba60`, removed at `0b1ea46`.
 - **ratingPrompt**: `expo-store-review` after N launches/M days, Apple's own rate
   limits, not shown in Ad Hoc builds.
 - **quickActions**: dynamic home-screen icon shortcuts (`expo-quick-actions` or a
@@ -415,12 +432,29 @@ schema for all three already exists (Фаза 1); none of this is implemented in
   events, a public per-project-key ingest endpoint in `apps/api` (no cookie, excluded
   from CSRF, rate-limited by key+IP), daily aggregates for the dashboard, and the App
   Privacy disclosure that comes with it.
+- **behaviorPush/personalPush** (`PLANS.growth`'s `soon` entries): push targeted by
+  in-app behavior or a specific user, vs. this launch's broadcast-only push.
+- **inAppPurchases/ads**: no tier assigned yet, per
+  [[2026-11-30-shell-base-native-features-list]].
+- **Growth and Agency plan tiers**: Paddle/billing for `PLANS.growth`/`PLANS.agency` —
+  this launch sells Starter (`PLANS.launch`) only.
+- **TV platforms** (tvOS/Android TV) — no code or prior decision for these; recorded
+  here only as explicitly out of scope for this launch.
 
 ## Open questions / blocked on the owner
 
 - Sentry project for the shell (DSN + org/project/auth token for source map upload) —
   not yet provisioned; `initSentry` (apps/shell/src/lib/sentry.ts) and
   `build-shell-base.yml`'s source-map-upload wiring are both no-ops until it is.
+- Google Play Developer account (for a client to publish to, and for whatever Mobilio
+  needs internally to test the Android build) — not yet provisioned; no decision on
+  record yet for the Android equivalent of
+  [[2026-11-22-adhoc-mobilio-account-appstore-client-account]]'s Apple-side split.
+- Android signing: keystore generation/storage approach, and how `packages/apple`'s
+  App Store Connect API client gets an Android/Google Play equivalent (service account
+  JSON key) — not decided yet.
+- FCM project/credentials for Android push (APNs already covered by
+  [[2026-11-20-push-direct-apns]]; no equivalent decision for FCM yet).
 - Apple Developer account for Mobilio (Ad Hoc distribution) — not yet provisioned.
 - Distribution certificate `.p12` + its password.
 - App Store Connect API key (issuer ID, key ID, `.p8`).
