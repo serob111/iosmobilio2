@@ -515,6 +515,17 @@
         "name": "Pro and Agency plans",
         "description": "Teams, more apps and publishing to your clients' accounts."
       }
+    },
+    "form": {
+      "title": "Notify me",
+      "email": "Email",
+      "interests": "What interests you? Optional",
+      "privacy": "We'll only email you about launches. Read our privacy policy.",
+      "submitting": "Sending…",
+      "success": "You're on the list. We'll email you when it's ready.",
+      "invalid": "Enter a valid email address.",
+      "rateLimit": "Too many attempts. Please try again later.",
+      "unavailable": "We couldn't save your request. Please try again later."
     }
   }
 }
